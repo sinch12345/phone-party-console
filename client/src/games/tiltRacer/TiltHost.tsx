@@ -1,4 +1,5 @@
-﻿import { useEffect, useRef, useState } from "react";
+﻿import { createSound, toggleMute } from "./sound";
+import { useEffect, useRef, useState } from "react";
 import type { Socket } from "socket.io-client";
 
 type Racer = { id: string; name: string; colour: string };
@@ -187,7 +188,7 @@ export default function TiltHost({ socket, players }: { socket: Socket; players:
     socket.on("game:input", read);
     const n = roster.current.length;
     const cars: Car[] = roster.current.map((p, i) => ({ ...p, x: n > 1 ? -0.6 + (1.2 * i) / (n - 1) : 0, z: 0, speed: 0, boost: 0, coins: 0 }));
-    let winner = "", last = performance.now(), frame = 0;
+    let winner = "", last = performance.now(), frame = 0; const sound = createSound();
 
     function loop(time: number) {
       const dt = Math.max(0, Math.min(0.05, (time - last) / 1000));
@@ -202,12 +203,12 @@ export default function TiltHost({ socket, players }: { socket: Socket; players:
         car.z += car.speed * dt;
         for (let seg = Math.floor(before) + 1; seg <= car.z; seg++) {
           if (Math.abs(car.x - Math.sin(seg + LAP) * 0.6) > 0.35) continue;
-          if ((seg + LAP) % 93 === 0) car.boost = 2.5;
-          else if ((seg + LAP) % 37 === 0) car.coins++;
+          if ((seg + LAP) % 93 === 0) { car.boost = 2.5; sound.boost(); }
+          else if ((seg + LAP) % 37 === 0) { car.coins++; sound.coin(); }
         }
-        if (car.z >= LAP * LAPS && !winner) winner = car.name;
+        if (Math.floor(before / LAP) < Math.floor(car.z / LAP) && car.z < LAP * LAPS) sound.lap(); if (car.z >= LAP * LAPS && !winner) { winner = car.name; sound.win(); }
       }
-      if (canvas.width !== innerWidth || canvas.height !== innerHeight) {
+      sound.engine(cars.reduce((s, o) => s + o.speed, 0) / (n || 1), cars.reduce((s, o) => s + o.z, 0)); if (canvas.width !== innerWidth || canvas.height !== innerHeight) {
         canvas.width = innerWidth;
         canvas.height = innerHeight;
       }
@@ -231,7 +232,7 @@ export default function TiltHost({ socket, players }: { socket: Socket; players:
     }
     frame = requestAnimationFrame(loop);
     return () => {
-      cancelAnimationFrame(frame);
+      cancelAnimationFrame(frame); sound.close();
       socket.off("game:input", read);
     };
   }, [socket, round]);
@@ -245,10 +246,14 @@ export default function TiltHost({ socket, players }: { socket: Socket; players:
       <button onClick={() => { paused.current = false; setPaused(false); setRound(round + 1); }} className="absolute bottom-3 left-1/2 translate-x-[75%] rounded-xl bg-[#55D6A0] px-5 py-2 text-xl font-bold text-[#20233D]">
         Race again
       </button>
+      <button onClick={(e) => (e.currentTarget.textContent = toggleMute() ? "Sound off" : "Sound on")} className="absolute right-3 top-1/2 rounded-xl bg-[#FFFDF7] px-4 py-2 font-bold text-[#3454D1]">
+        Sound on
+      </button>
       <button onClick={() => socket.emit("game:end")} className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-xl bg-[#FFD43B] px-6 py-2 text-xl font-bold text-[#3454D1]">
         End race
       </button>
     </div>
   );
 }
+
 
