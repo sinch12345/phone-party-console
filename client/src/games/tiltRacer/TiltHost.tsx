@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import type { Socket } from "socket.io-client";
 
 type Racer = { id: string; name: string; colour: string };
@@ -178,7 +178,7 @@ function view(c: Ctx, w: number, h: number, car: Car, cars: Car[], time: number)
 
 export default function TiltHost({ socket, players }: { socket: Socket; players: Racer[] }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const roster = useRef(players);
+  const roster = useRef(players); const paused = useRef(false); const [isPaused, setPaused] = useState(false); const [round, setRound] = useState(0);
 
   useEffect(() => {
     const canvas = ref.current!, c = canvas.getContext("2d")!;
@@ -192,7 +192,7 @@ export default function TiltHost({ socket, players }: { socket: Socket; players:
     function loop(time: number) {
       const dt = Math.max(0, Math.min(0.05, (time - last) / 1000));
       last = time;
-      if (!winner) for (const car of cars) {
+      if (!winner && !paused.current) for (const car of cars) {
         const target = Math.abs(car.x) > 1.1 ? 10 : car.boost > 0 ? 30 : 22;
         car.speed += (target - car.speed) * Math.min(1, dt * 2);
         car.boost = Math.max(0, car.boost - dt);
@@ -234,14 +234,21 @@ export default function TiltHost({ socket, players }: { socket: Socket; players:
       cancelAnimationFrame(frame);
       socket.off("game:input", read);
     };
-  }, [socket]);
+  }, [socket, round]);
 
   return (
     <div className="fixed inset-0 z-40">
       <canvas ref={ref} className="block h-full w-full" />
+      <button onClick={() => { paused.current = !paused.current; setPaused(paused.current); }} className="absolute bottom-3 left-1/2 -translate-x-[220%] rounded-xl bg-[#FFFDF7] px-5 py-2 text-xl font-bold text-[#3454D1]">
+        {isPaused ? "Resume" : "Pause"}
+      </button>
+      <button onClick={() => { paused.current = false; setPaused(false); setRound(round + 1); }} className="absolute bottom-3 left-1/2 translate-x-[75%] rounded-xl bg-[#55D6A0] px-5 py-2 text-xl font-bold text-[#20233D]">
+        Race again
+      </button>
       <button onClick={() => socket.emit("game:end")} className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-xl bg-[#FFD43B] px-6 py-2 text-xl font-bold text-[#3454D1]">
         End race
       </button>
     </div>
   );
 }
+
