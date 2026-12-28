@@ -1,4 +1,5 @@
-﻿import Countdown from "../../components/Countdown";
+﻿import TiltPad from "../../games/tiltRacer/TiltPad";
+import Countdown from "../../components/Countdown";
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { io, type Socket } from "socket.io-client";
@@ -13,7 +14,7 @@ export default function Player({ code }: { code: string }) {
   const [colour, setColour] = useState(COLOURS[0]);
   const [me, setMe] = useState<Me | null>(null);
   const [online, setOnline] = useState(false);
-  const [error, setError] = useState(""); const [count, setCount] = useState<number | null>(null);
+  const [error, setError] = useState(""); const [count, setCount] = useState<number | null>(null); const [playing, setPlaying] = useState(false);
 
   function join(data: { name: string; colour: string; token?: string }) {
     socketRef.current?.emit("player:join", { code, ...data }, (res: Me & { error?: string }) => {
@@ -33,7 +34,7 @@ export default function Player({ code }: { code: string }) {
       const saved = localStorage.getItem(key);
       if (saved) join(JSON.parse(saved));
     });
-    socket.on("game:countdown", setCount); socket.on("disconnect", () => { setOnline(false); setCount(null); });
+    socket.on("game:countdown", setCount); socket.on("game:playing", setPlaying); socket.on("disconnect", () => setPlaying(false)); socket.on("disconnect", () => { setOnline(false); setCount(null); });
     socket.on("room:closed", () => {
       setMe(null);
       setError("The host closed this room.");
@@ -65,10 +66,11 @@ export default function Player({ code }: { code: string }) {
             </motion.button>
           </div>
         )}
-        <Countdown value={count} />{error && <p className="font-bold">{error}</p>}
+        <Countdown value={count} />{playing && me && socketRef.current && <TiltPad socket={socketRef.current} colour={me.colour} />}{error && <p className="font-bold">{error}</p>}
         <p className="m-0 mt-4">{online ? "Connected" : "Reconnecting..."}</p>
       </div>
     </main>
   );
 }
+
 

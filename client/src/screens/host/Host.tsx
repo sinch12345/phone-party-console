@@ -1,4 +1,5 @@
-﻿import { useEffect, useRef, useState } from "react";
+﻿import TiltHost from "../../games/tiltRacer/TiltHost";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { QRCodeSVG } from "qrcode.react";
 import { io, type Socket } from "socket.io-client";
@@ -10,7 +11,7 @@ export default function Host() {
   const socketRef = useRef<Socket | null>(null);
   const [code, setCode] = useState("");
   const [players, setPlayers] = useState<Player[]>([]);
-  const [count, setCount] = useState<number | null>(null);
+  const [count, setCount] = useState<number | null>(null); const [playing, setPlaying] = useState(false);
   const ready = players.some((p) => p.connected);
 
   useEffect(() => {
@@ -18,7 +19,7 @@ export default function Host() {
     socketRef.current = socket;
     socket.on("connect", () => socket.emit("room:create", setCode));
     socket.on("room:players", setPlayers);
-    socket.on("game:countdown", setCount);
+    socket.on("game:countdown", setCount); socket.on("game:playing", setPlaying); socket.on("disconnect", () => setPlaying(false));
     socket.on("disconnect", () => {
       setCode("");
       setPlayers([]);
@@ -58,7 +59,8 @@ export default function Host() {
         Start game
       </motion.button>
       <a href="/" className="font-bold underline">Back home</a>
-      <Countdown value={count} />
+      <Countdown value={count} />{playing && socketRef.current && <TiltHost socket={socketRef.current} players={players} />}
     </main>
   );
 }
+
