@@ -1,21 +1,28 @@
-﻿import { useEffect, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { QRCodeSVG } from "qrcode.react";
-import { io } from "socket.io-client";
+import { io, type Socket } from "socket.io-client";
+import Countdown from "../../components/Countdown";
 
 type Player = { id: string; name: string; colour: string; connected: boolean };
 
 export default function Host() {
+  const socketRef = useRef<Socket | null>(null);
   const [code, setCode] = useState("");
   const [players, setPlayers] = useState<Player[]>([]);
+  const [count, setCount] = useState<number | null>(null);
+  const ready = players.some((p) => p.connected);
 
   useEffect(() => {
     const socket = io();
+    socketRef.current = socket;
     socket.on("connect", () => socket.emit("room:create", setCode));
     socket.on("room:players", setPlayers);
+    socket.on("game:countdown", setCount);
     socket.on("disconnect", () => {
       setCode("");
       setPlayers([]);
+      setCount(null);
     });
     return () => {
       socket.disconnect();
@@ -47,7 +54,11 @@ export default function Host() {
           </div>
         </section>
       </div>
-      <a href="/" className="rounded-xl bg-lime px-6 py-2 font-bold text-ink">Back home</a>
+      <motion.button whileHover={{ y: -4 }} whileTap={{ scale: 0.95 }} disabled={!ready} onClick={() => socketRef.current?.emit("game:start")} className="rounded-2xl bg-lime px-12 py-4 text-3xl font-bold text-ink shadow-[0_7px_0_var(--purple-dark)] disabled:opacity-50">
+        Start game
+      </motion.button>
+      <a href="/" className="font-bold underline">Back home</a>
+      <Countdown value={count} />
     </main>
   );
 }

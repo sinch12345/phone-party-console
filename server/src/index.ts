@@ -35,6 +35,19 @@ io.on("connection", (socket) => {
     reply(hosted.code);
   });
 
+  let counting = false;
+  socket.on("game:start", () => {
+    const room = hosted;
+    if (!room || counting || !room.players.some((p) => p.connected)) return;
+    counting = true;
+    [3, 2, 1, 0, null].forEach((n, i) =>
+      setTimeout(() => {
+        io.to(room.code).emit("game:countdown", n);
+        if (n === null) counting = false;
+      }, i * 1000),
+    );
+  });
+
   socket.on("player:join", (data: any, reply: unknown) => {
     if (typeof reply !== "function") return;
     if (joined || tooFast()) return reply({ error: "Wait a second and try again." });
@@ -64,4 +77,5 @@ io.on("connection", (socket) => {
 httpServer.listen(PORT, () => {
   console.log(`Server running at http://localhost:${PORT}`);
 });
+
 
