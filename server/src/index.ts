@@ -1,4 +1,5 @@
-﻿import express from "express";
+﻿import { fileURLToPath } from "node:url";
+import express from "express";
 import { createServer } from "node:http";
 import { Server } from "socket.io";
 import { createRoom, deleteRoom, getRoom, joinRoom, publicPlayers, type Player, type Room } from "./rooms/rooms.js";
@@ -8,6 +9,8 @@ const PORT = Number(process.env.PORT) || 3000;
 const app = express();
 const httpServer = createServer(app);
 const io = new Server(httpServer, { maxHttpBufferSize: 10_000 });
+
+app.use(express.static(fileURLToPath(new URL("../../client/dist", import.meta.url))));
 
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true });
@@ -61,3 +64,4 @@ io.on("connection", (socket) => {
 httpServer.listen(PORT, () => {
   console.log(`Server running at http://localhost:${PORT}`);
 });
+
