@@ -1,169 +1,245 @@
 ﻿import { useEffect, useRef } from "react";
-import * as Phaser from "phaser";
 import type { Socket } from "socket.io-client";
 
 type Racer = { id: string; name: string; colour: string };
-type Car = Racer & { body: Phaser.GameObjects.Container; label: Phaser.GameObjects.Text; speed: number; idx: number; total: number };
+type Car = Racer & { x: number; z: number; speed: number; boost: number; coins: number };
+type Ctx = CanvasRenderingContext2D;
 
-const PTS = [[200,140],[420,110],[560,220],[720,230],[860,110],[1080,130],[1170,300],[1040,390],[1150,540],[1020,630],[800,590],[660,450],[520,450],[420,610],[220,600],[130,450],[260,360],[120,260]];
-const LAPS = 3;
+const LAP = 400, LAPS = 3, DRAW = 60;
+const BENDS = [0, 1, 0, -1, -1, 0, 1, 1, 0, -1];
+const CANDY = ["#FF5FA2", "#FFD43B", "#55D6A0", "#72DDF7", "#FF914D", "#B69CFF"];
+const curve = (z: number) => BENDS[Math.floor((z % LAP) / 40)] * 0.012;
 
-function buildPath() {
-  const n = PTS.length;
-  const path: Phaser.Math.Vector2[] = [];
-  for (let i = 0; i < n; i++) {
-    const [a, b, c, d] = [-1, 0, 1, 2].map((k) => PTS[(i + k + n) % n]);
-    for (let s = 0; s < 30; s++) {
-      const t = s / 30;
-      path.push(new Phaser.Math.Vector2(Phaser.Math.CatmullRom(t, a[0], b[0], c[0], d[0]), Phaser.Math.CatmullRom(t, a[1], b[1], c[1], d[1])));
-    }
-  }
-  return path;
+function circle(c: Ctx, x: number, y: number, r: number, fill: string) {
+  c.fillStyle = fill;
+  c.beginPath();
+  c.arc(x, y, Math.max(0, r), 0, Math.PI * 2);
+  c.fill();
+}
+function shape(c: Ctx, fill: string, p: number[]) {
+  c.fillStyle = fill;
+  c.beginPath();
+  c.moveTo(p[0], p[1]);
+  for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]);
+  c.fill();
+}
+function text(c: Ctx, value: string, x: number, y: number, size: number) {
+  c.font = `700 ${size}px Fredoka, sans-serif`;
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.lineJoin = "round";
+  c.lineWidth = size / 5;
+  c.strokeStyle = "#4B2A7B";
+  c.strokeText(value, x, y);
+  c.fillStyle = "#FFFDF7";
+  c.fillText(value, x, y);
 }
 
-function createRace(players: Racer[], steer: Record<string, number>) {
-  return class Race extends Phaser.Scene {
-    path = buildPath();
-    cars: Car[] = [];
-    board!: Phaser.GameObjects.Text;
-    winner = "";
-
-    nearest(x: number, y: number) {
-      let idx = 0;
-      let best = Infinity;
-      this.path.forEach((p, i) => {
-        const d = (p.x - x) ** 2 + (p.y - y) ** 2;
-        if (d < best) { best = d; idx = i; }
-      });
-      return { idx, dist: Math.sqrt(best) };
+function scenery(c: Ctx, kind: number, x: number, y: number, s: number) {
+  const colour = CANDY[kind % CANDY.length];
+  const type = kind % 4;
+  if (type === 0) {
+    c.fillStyle = "#fff";
+    c.fillRect(x - s * 0.05, y - s, s * 0.1, s);
+    [0.45, 0.33, 0.21, 0.09].forEach((r, i) => circle(c, x, y - s * 1.3, s * r, i % 2 ? "#fff" : colour));
+  } else if (type === 1) {
+    c.lineWidth = s * 0.18;
+    for (const [stroke, dash] of [["#fff", []], ["#FF4F6D", [s * 0.18, s * 0.18]]] as const) {
+      c.strokeStyle = stroke;
+      c.setLineDash([...dash]);
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(x, y - s * 1.3);
+      c.arc(x + s * 0.3, y - s * 1.3, s * 0.3, Math.PI, 0);
+      c.stroke();
     }
+    c.setLineDash([]);
+  } else if (type === 2) {
+    c.fillStyle = "#8A4B6B";
+    c.fillRect(x - s * 0.08, y - s * 0.8, s * 0.16, s * 0.8);
+    [[0, -1.3, 0.55], [-0.4, -0.95, 0.4], [0.4, -0.95, 0.4]].forEach(([a, b, r]) => circle(c, x + a * s, y + b * s, r * s, kind % 8 < 4 ? "#F27AC4" : "#8FA8FF"));
+  } else {
+    c.fillStyle = colour;
+    c.beginPath();
+    c.ellipse(x, y, s * 0.55, s * 0.75, 0, Math.PI, 0);
+    c.fill();
+    circle(c, x - s * 0.18, y - s * 0.45, s * 0.1, "rgba(255,255,255,.7)");
+  }
+}
 
-    create() {
-      const g = this.add.graphics();
-      const path = this.path;
-      const N = path.length;
-      g.fillStyle(0x55d6a0).fillRect(0, 0, 1280, 720);
+function kart(c: Ctx, x: number, y: number, s: number, colour: string, turn: number, boosting: boolean) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(turn * 0.12);
+  circle(c, 0, 0, s * 0.3, "rgba(60,20,90,.2)");
+  if (boosting) [-0.25, 0.25].forEach((a) => shape(c, "#FFD43B", [(a - 0.1) * s, -s * 0.1, (a + 0.1) * s, -s * 0.1, a * s, s * (0.35 + Math.random() * 0.2)]));
+  c.fillStyle = "#2B1B3F";
+  [-0.55, 0.33].forEach((a) => { c.beginPath(); c.roundRect(a * s, -s * 0.34, s * 0.22, s * 0.38, s * 0.08); c.fill(); });
+  c.fillStyle = colour;
+  c.beginPath();
+  c.roundRect(-s * 0.38, -s * 0.42, s * 0.76, s * 0.34, s * 0.14);
+  c.fill();
+  circle(c, 0, -s * 0.55, s * 0.17, "#FFD43B");
+  circle(c, 0, -s * 0.72, s * 0.13, colour);
+  c.restore();
+}
 
-      const random = new Phaser.Math.RandomDataGenerator(["candy"]);
-      for (let i = 0; i < 260; i++) {
-        const x = random.between(20, 1260);
-        const y = random.between(20, 700);
-        if (this.nearest(x, y).dist < 85) continue;
-        const r = random.between(9, 22);
-        g.fillStyle(0x20233d, 0.2).fillCircle(x + 7, y + 9, r);
-        g.fillStyle(random.pick([0x2fae6e, 0x3cc47c, 0x2fae6e, 0xb69cff])).fillCircle(x, y, r);
-        g.fillStyle(0xfffdf7, 0.35).fillCircle(x - r / 3, y - r / 3, r / 3);
-      }
+function view(c: Ctx, w: number, h: number, car: Car, cars: Car[], time: number) {
+  const hor = h * 0.4, u = Math.min(w, h * 1.6) / 100;
+  const sky = c.createLinearGradient(0, 0, 0, hor);
+  sky.addColorStop(0, "#9B7BEA");
+  sky.addColorStop(1, "#F7B8E4");
+  c.fillStyle = sky;
+  c.fillRect(0, 0, w, hor);
+  c.fillStyle = "#CDB6F5";
+  c.fillRect(0, hor, w, h - hor);
+  for (let i = 0; i < 9; i++) circle(c, (i * w) / 8, hor, u * (7 + (i % 3) * 3), i % 2 ? "#C79AEC" : "#DFA6E6");
 
-      path.forEach((p, i) => g.fillStyle(Math.floor(i / 6) % 2 ? 0xff5c5c : 0xffd43b).fillCircle(p.x, p.y, 54));
-      path.forEach((p) => g.fillStyle(0x34406e).fillCircle(p.x, p.y, 45));
-      g.lineStyle(4, 0xfffdf7, 0.9);
-      for (let i = 0; i < N; i += 10) g.lineBetween(path[i].x, path[i].y, path[(i + 4) % N].x, path[(i + 4) % N].y);
+  const fx = w * 0.83, fy = hor - u * 13, fr = u * 12;
+  c.strokeStyle = "#FF6FB5";
+  c.lineWidth = u * 0.7;
+  c.beginPath();
+  c.arc(fx, fy, fr, 0, Math.PI * 2);
+  c.stroke();
+  for (let i = 0; i < 8; i++) {
+    const a = time / 3000 + (i * Math.PI) / 4;
+    const px = fx + Math.cos(a) * fr, py = fy + Math.sin(a) * fr;
+    c.beginPath();
+    c.moveTo(fx, fy);
+    c.lineTo(px, py);
+    c.stroke();
+    circle(c, px, py, u * 2, CANDY[i % 6]);
+  }
 
-      const dir = path[1].clone().subtract(path[0]).normalize();
-      for (let row = 0; row < 2; row++) {
-        for (let col = -4; col < 4; col++) {
-          g.fillStyle((row + col) % 2 ? 0xffd43b : 0xfffdf7);
-          g.fillRect(path[0].x + row * 11 - 11, path[0].y + col * 11, 11, 11);
-        }
-      }
-
-      [[350,300],[960,250],[880,460],[310,480],[640,620],[640,90]].forEach(([x, y]) => {
-        if (this.nearest(x, y).dist < 90) return;
-        g.fillStyle(0x20233d, 0.2).fillCircle(x + 9, y + 11, 34);
-        for (let k = 0; k < 8; k++) {
-          g.fillStyle(k % 2 ? 0xfffdf7 : 0xff5c5c).slice(x, y, 34, (k * Math.PI) / 4, ((k + 1) * Math.PI) / 4).fillPath();
-        }
-        g.fillStyle(0xffd43b).fillCircle(x, y, 7);
-      });
-
-      [[40, 40], [1230, 50], [1240, 680]].forEach(([x, y], i) => {
-        const cloud = this.add.graphics().fillStyle(0xfffdf7, 0.95);
-        cloud.fillCircle(x, y, 40).fillCircle(x + 36, y + 10, 30).fillCircle(x - 36, y + 12, 28);
-        cloud.setDepth(5);
-        this.tweens.add({ targets: cloud, x: 24, yoyo: true, repeat: -1, duration: 3000 + i * 700 });
-      });
-
-      const angle = Math.atan2(dir.y, dir.x);
-      players.forEach((p, i) => {
-        const start = (N - 8 - Math.floor(i / 2) * 7) % N;
-        const side = i % 2 ? 19 : -19;
-        const x = path[start].x - dir.y * side;
-        const y = path[start].y + dir.x * side;
-        const art = this.add.graphics();
-        art.fillStyle(0x000000, 0.25).fillRoundedRect(-17, -8, 40, 24, 9);
-        art.fillStyle(0x20233d).fillRect(-16, -15, 11, 30).fillRect(7, -15, 11, 30);
-        art.fillStyle(Phaser.Display.Color.HexStringToColor(p.colour).color).fillRoundedRect(-21, -12, 42, 24, 10);
-        art.lineStyle(3, 0xfffdf7).strokeRoundedRect(-21, -12, 42, 24, 10);
-        art.fillStyle(0x72ddf7).fillRoundedRect(1, -8, 10, 16, 3);
-        const body = this.add.container(x, y, [art]).setRotation(angle).setDepth(2);
-        const label = this.add.text(x, y, p.name, { fontFamily: "Fredoka", fontSize: "18px", color: "#20233D", backgroundColor: "#FFFDF7", padding: { x: 5, y: 1 } }).setOrigin(0.5).setDepth(3);
-        this.cars.push({ ...p, body, label, speed: 0, idx: start, total: start - N });
-      });
-
-      this.board = this.add.text(14, 90, "", { fontFamily: "Fredoka", fontSize: "22px", color: "#20233D", backgroundColor: "#FFFDF7", padding: { x: 12, y: 8 } }).setDepth(6);
-    }
-
-    update(_time: number, delta: number) {
-      if (this.winner) return;
-      const dt = Math.min(delta, 50) / 1000;
-      const N = this.path.length;
-      for (const car of this.cars) {
-        const { body } = car;
-        const near = this.nearest(body.x, body.y);
-        const onRoad = near.dist < 52;
-        car.speed += ((onRoad ? 170 : 70) - car.speed) * Math.min(1, dt * 3);
-        body.rotation += (steer[car.id] ?? 0) * 2.8 * dt;
-        body.x = Phaser.Math.Clamp(body.x + Math.cos(body.rotation) * car.speed * dt, 20, 1260);
-        body.y = Phaser.Math.Clamp(body.y + Math.sin(body.rotation) * car.speed * dt, 20, 700);
-        car.label.setPosition(body.x, body.y - 30);
-
-        let step = (near.idx - car.idx + N) % N;
-        if (step > N / 2) step -= N;
-        if (onRoad && Math.abs(step) < 40) car.total += step;
-        car.idx = near.idx;
-        if (car.total >= LAPS * N && !this.winner) this.finish(car.name);
-      }
-      this.board.setText(this.cars.map((c) => `${c.name}  Lap ${Phaser.Math.Clamp(Math.floor(c.total / N) + 1, 1, LAPS)}/${LAPS}`));
-    }
-
-    finish(name: string) {
-      this.winner = name;
-      for (let i = 0; i < 150; i++) {
-        const bit = this.add.rectangle(Phaser.Math.Between(0, 1280), -20, 12, 18, Phaser.Utils.Array.GetRandom([0xffd43b, 0xff5c5c, 0xb69cff, 0xfffdf7, 0x3454d1])).setDepth(8);
-        this.tweens.add({ targets: bit, y: 760, angle: 540, duration: Phaser.Math.Between(1500, 3500), repeat: -1, delay: i * 10 });
-      }
-      this.add.text(640, 360, `${name} wins!`, { fontFamily: "Fredoka", fontSize: "90px", fontStyle: "bold", color: "#FFD43B", stroke: "#3454D1", strokeThickness: 18 }).setOrigin(0.5).setDepth(9);
-    }
+  const camZ = car.z - 3, base = Math.floor(camZ), frac = camZ - base;
+  const off: number[] = [];
+  let x = 0, dx = -curve(base + LAP) * frac;
+  for (let i = 0; i <= DRAW; i++) { off[i] = x; x += dx; dx += curve(base + i + LAP); }
+  const project = (i: number, lane: number, d: number) => {
+    const half = (w * 0.34 * 3) / d;
+    return { x: w / 2 + (off[i] + lane - car.x) * half, y: hor + (h * 0.44 * 3) / d, half };
   };
+
+  for (let i = DRAW - 1; i >= 0; i--) {
+    const d = i - frac, seg = base + i + LAP;
+    if (d < 0.7) continue;
+    const a = project(i, 0, d), b = project(i + 1, 0, d + 1);
+    const band = (scale: number, fill: string) => shape(c, fill, [a.x - a.half * scale, a.y, a.x + a.half * scale, a.y, b.x + b.half * scale, b.y, b.x - b.half * scale, b.y]);
+    band(1.18, seg % 4 < 2 ? "#FF4F6D" : "#FFFDF7");
+    band(1, seg % 4 < 2 ? "#B7AEDB" : "#C2B9E4");
+    if (seg % 6 < 3) band(0.02, "#FFFDF7");
+    if (seg % LAP < 2) band(1, seg % 2 ? "#FFD43B" : "#4B2A7B");
+    if (seg % 3 === 0) [-1, 1].forEach((side) => {
+      const p = project(i, side * (1.6 + (seg % 5) * 0.2), d);
+      scenery(c, seg + (side > 0 ? 1 : 0), p.x, p.y, p.half * 0.45);
+    });
+    if (seg % 37 === 0 || seg % 93 === 0) {
+      const p = project(i, Math.sin(seg) * 0.6, d);
+      const boost = seg % 93 === 0;
+      circle(c, p.x, p.y - p.half * 0.2, p.half * 0.11, boost ? "#72DDF7" : "#FFD43B");
+      text(c, boost ? "\u26A1" : "$", p.x, p.y - p.half * 0.2, p.half * 0.13);
+    }
+    cars.forEach((o) => {
+      const od = o.z - camZ;
+      if (o === car || od < 1 || Math.floor(o.z) !== base + i) return;
+      const p = project(i, o.x, od);
+      kart(c, p.x, p.y, p.half * 0.42, o.colour, 0, o.boost > 0);
+    });
+  }
+  kart(c, w / 2, h * 0.84, w * 0.34 * 0.45, car.colour, Math.max(-1, Math.min(1, curve(car.z) * 60)), car.boost > 0);
+
+  const rank = 1 + cars.filter((o) => o.z > car.z).length;
+  circle(c, u * 8, u * 8, u * 6, "#2FB8C6");
+  text(c, `#${rank}`, u * 8, u * 8, u * 5);
+  c.fillStyle = "#FF914D";
+  c.fillRect(u * 18, u * 7, w - u * 45, u * 1.6);
+  cars.forEach((o) => circle(c, u * 18 + (w - u * 45) * Math.min(1, o.z / (LAP * LAPS)), u * 7.8, u * 2, o.colour));
+  text(c, `Lap ${Math.min(LAPS, Math.floor(car.z / LAP) + 1)}/${LAPS}`, w - u * 13, u * 6, u * 4);
+  text(c, `$ ${car.coins}`, w - u * 13, u * 12, u * 4);
+  text(c, car.name, w / 2, u * 14, u * 4);
+  c.fillStyle = "#4B2A7B";
+  c.fillRect(u * 4, h - u * 30, u * 5, u * 22);
+  c.fillStyle = "#72DDF7";
+  const fill = (car.boost / 2.5) * u * 21;
+  c.fillRect(u * 4.5, h - u * 8.5 - fill, u * 4, fill);
+  circle(c, u * 8, h - u * 8, u * 6, "#2FB8C6");
+  text(c, "\u26A1", u * 8, h - u * 8, u * 6);
+  const sx = w - u * 11, sy = h - u * 11, a = Math.PI * (0.75 + (car.speed / 30) * 1.5);
+  circle(c, sx, sy, u * 9, "#FF4F6D");
+  circle(c, sx, sy, u * 7.5, "#FFFDF7");
+  c.strokeStyle = "#4B2A7B";
+  c.lineWidth = u;
+  c.beginPath();
+  c.moveTo(sx, sy);
+  c.lineTo(sx + Math.cos(a) * u * 6, sy + Math.sin(a) * u * 6);
+  c.stroke();
+  text(c, `${Math.round(car.speed * 6)}`, sx, sy + u * 4, u * 3);
 }
 
 export default function TiltHost({ socket, players }: { socket: Socket; players: Racer[] }) {
-  const box = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLCanvasElement>(null);
   const roster = useRef(players);
 
   useEffect(() => {
+    const canvas = ref.current!, c = canvas.getContext("2d")!;
     const steer: Record<string, number> = {};
     const read = (d: { id: string; steer: number }) => (steer[d.id] = d.steer);
     socket.on("game:input", read);
-    const game = new Phaser.Game({
-      type: Phaser.AUTO,
-      parent: box.current!,
-      width: 1280,
-      height: 720,
-      scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-      scene: createRace(roster.current, steer),
-    });
+    const n = roster.current.length;
+    const cars: Car[] = roster.current.map((p, i) => ({ ...p, x: n > 1 ? -0.6 + (1.2 * i) / (n - 1) : 0, z: 0, speed: 0, boost: 0, coins: 0 }));
+    let winner = "", last = performance.now(), frame = 0;
+
+    function loop(time: number) {
+      const dt = Math.max(0, Math.min(0.05, (time - last) / 1000));
+      last = time;
+      if (!winner) for (const car of cars) {
+        const target = Math.abs(car.x) > 1.1 ? 10 : car.boost > 0 ? 30 : 22;
+        car.speed += (target - car.speed) * Math.min(1, dt * 2);
+        car.boost = Math.max(0, car.boost - dt);
+        const bend = (curve(car.z) / 0.012) * 0.55 * (car.speed / 22);
+        car.x = Math.max(-1.8, Math.min(1.8, car.x + ((steer[car.id] ?? 0) * 1.8 - bend) * dt));
+        const before = car.z;
+        car.z += car.speed * dt;
+        for (let seg = Math.floor(before) + 1; seg <= car.z; seg++) {
+          if (Math.abs(car.x - Math.sin(seg + LAP) * 0.6) > 0.35) continue;
+          if ((seg + LAP) % 93 === 0) car.boost = 2.5;
+          else if ((seg + LAP) % 37 === 0) car.coins++;
+        }
+        if (car.z >= LAP * LAPS && !winner) winner = car.name;
+      }
+      if (canvas.width !== innerWidth || canvas.height !== innerHeight) {
+        canvas.width = innerWidth;
+        canvas.height = innerHeight;
+      }
+      const cols = Math.ceil(Math.sqrt(n)) || 1, rows = Math.ceil(n / cols) || 1;
+      const w = canvas.width / cols, h = canvas.height / rows;
+      c.clearRect(0, 0, canvas.width, canvas.height);
+      cars.forEach((car, i) => {
+        c.save();
+        c.translate((i % cols) * w, Math.floor(i / cols) * h);
+        c.beginPath();
+        c.rect(0, 0, w, h);
+        c.clip();
+        view(c, w, h, car, cars, time);
+        c.restore();
+      });
+      if (winner) {
+        for (let i = 0; i < 120; i++) circle(c, (i * 97) % canvas.width, (time / 4 + i * 53) % canvas.height, 7, CANDY[i % 6]);
+        text(c, `${winner} wins!`, canvas.width / 2, canvas.height / 2, canvas.width / 12);
+      }
+      frame = requestAnimationFrame(loop);
+    }
+    frame = requestAnimationFrame(loop);
     return () => {
+      cancelAnimationFrame(frame);
       socket.off("game:input", read);
-      game.destroy(true);
     };
   }, [socket]);
 
   return (
-    <div className="fixed inset-0 z-40 bg-[#55D6A0]">
-      <div ref={box} className="h-full w-full" />
-      <button onClick={() => socket.emit("game:end")} className="absolute right-4 top-4 rounded-xl border-4 border-[#3454D1] bg-[#FFD43B] px-6 py-2 text-xl font-bold text-[#3454D1]">
+    <div className="fixed inset-0 z-40">
+      <canvas ref={ref} className="block h-full w-full" />
+      <button onClick={() => socket.emit("game:end")} className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-xl bg-[#FFD43B] px-6 py-2 text-xl font-bold text-[#3454D1]">
         End race
       </button>
     </div>
