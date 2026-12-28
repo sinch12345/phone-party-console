@@ -1,6 +1,7 @@
-import express from "express";
+﻿import express from "express";
 import { createServer } from "node:http";
 import { Server } from "socket.io";
+import { createRoom, removeRoomsOf } from "./rooms/rooms.js";
 
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -12,17 +13,20 @@ app.get("/api/health", (_req, res) => {
   res.json({ ok: true });
 });
 
-app.get("/", (_req, res) => {
-  res.send(`
-    <body style="margin:0;height:100vh;display:grid;place-items:center;background:#FFFDF7;color:#20233D;font-family:sans-serif">
-      <h1>Phone Party server is running 🎉</h1>
-    </body>
-  `);
-});
-
 io.on("connection", (socket) => {
-  console.log("Connected:", socket.id);
-  socket.on("disconnect", () => console.log("Disconnected:", socket.id));
+  let lastCreate = 0;
+
+  socket.on("room:create", (reply: unknown) => {
+    if (typeof reply !== "function" || Date.now() - lastCreate < 2000) return;
+    lastCreate = Date.now();
+    removeRoomsOf(socket.id);
+    const code = createRoom(socket.id);
+    socket.join(code);
+    reply(code);
+    console.log("Room created:", code);
+  });
+
+  socket.on("disconnect", () => removeRoomsOf(socket.id));
 });
 
 httpServer.listen(PORT, () => {

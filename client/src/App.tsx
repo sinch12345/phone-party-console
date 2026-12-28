@@ -61,7 +61,7 @@ export default function App() {
               {online ? "Online" : "Offline"}
             </span>
           </div>
-          <button className="rounded-xl bg-lime px-5 py-2 font-bold text-ink shadow-[0_4px_0_var(--purple-dark)]">
+          <button onClick={() => location.assign("/?host=1")} className="rounded-xl bg-lime px-5 py-2 font-bold text-ink shadow-[0_4px_0_var(--purple-dark)]">
             Create room
           </button>
         </nav>
@@ -126,3 +126,4 @@ export default function App() {
     </main>
   );
 }
+
