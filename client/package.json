@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "framer-motion": "^15.0.3",
+    "phaser": "^3.90.0",
     "phone-party-console": "file:..",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.1",
