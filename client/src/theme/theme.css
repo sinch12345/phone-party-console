@@ -1,0 +1,31 @@
+﻿@import "tailwindcss";
+
+:root {
+  --purple: #9200C8;
+  --purple-dark: #5C0085;
+  --cream: #FFFBE0;
+  --lime: #CCFF00;
+  --ink: #2A0A3D;
+}
+
+@theme inline {
+  --color-purple: var(--purple);
+  --color-purple-dark: var(--purple-dark);
+  --color-cream: var(--cream);
+  --color-lime: var(--lime);
+  --color-ink: var(--ink);
+  --font-display: "Rubik Mono One", sans-serif;
+  --font-body: "Fredoka", sans-serif;
+}
+
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--purple); color: var(--ink); font-family: "Fredoka", sans-serif; }
+
+.sunburst {
+  background: repeating-conic-gradient(from 0deg at 50% 45%, rgb(255 255 255 / 0.08) 0 9deg, transparent 9deg 20deg), var(--purple);
+}
+
+.pop-title {
+  color: var(--cream);
+  text-shadow: 3px 3px 0 var(--purple-dark), 6px 6px 0 var(--purple-dark), 9px 9px 0 var(--purple-dark);
+}

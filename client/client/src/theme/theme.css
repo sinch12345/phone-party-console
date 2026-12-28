@@ -1,0 +1,36 @@
+﻿@import "tailwindcss";
+
+:root {
+  --bg: #FFFDF7;
+  --surface: #F2F0FF;
+  --text: #20233D;
+  --primary: #3454D1;
+  --sun: #FFD43B;
+  --coral: #FF5C5C;
+  --mint: #55D6A0;
+  --lavender: #B69CFF;
+  --orange: #FF914D;
+  --sky: #72DDF7;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-text: var(--text);
+  --color-primary: var(--primary);
+  --color-sun: var(--sun);
+  --color-coral: var(--coral);
+  --color-mint: var(--mint);
+  --color-lavender: var(--lavender);
+  --color-orange: var(--orange);
+  --color-sky: var(--sky);
+  --font-display: "Fredoka", sans-serif;
+  --font-body: "Nunito", sans-serif;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Nunito", sans-serif;
+}
