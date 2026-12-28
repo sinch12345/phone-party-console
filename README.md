@@ -8,3 +8,4 @@ In development: project setup.
 ## Folders
 - `client/`: React app for the laptop and phone screens
 - `server/`: Node.js, Express and Socket.IO server
+Live demo: https://phone-party-console-1.onrender.com
