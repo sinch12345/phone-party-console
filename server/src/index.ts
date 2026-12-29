@@ -1,4 +1,5 @@
-﻿import express from "express";
+﻿import { startBomb } from "./games/hotPotato.js";
+import express from "express";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { Server } from "socket.io";
@@ -10,7 +11,7 @@ const app = express();
 const httpServer = createServer(app);
 const io = new Server(httpServer, { maxHttpBufferSize: 10_000 });
 const counting = new Set<string>();
-const playing = new Set<string>();
+const playing = new Map<string, string>(); const bombs = new Map<string, ReturnType<typeof startBomb>>();
 
 app.use(express.static(fileURLToPath(new URL("../../client/dist", import.meta.url))));
 app.get("/api/health", (_req, res) => {
@@ -29,8 +30,8 @@ io.on("connection", (socket) => {
     return false;
   };
   const sendPlayers = (room: Room) => io.to(room.hostId).emit("room:players", publicPlayers(room));
-  const setPlaying = (code: string, value: boolean) => {
-    if (value) playing.add(code);
+  const setPlaying = (code: string, value: string) => { bombs.get(code)?.end(); bombs.delete(code);
+    if (value) playing.set(code, value);
     else playing.delete(code);
     io.to(code).emit("game:playing", value);
   };
@@ -52,27 +53,27 @@ io.on("connection", (socket) => {
     if (!player) return reply({ error: "Enter a name. A room holds 8 players." });
     joined = { room, player };
     socket.join(room.code);
-    reply({ token: player.token, name: player.name, colour: player.colour });
-    socket.emit("game:playing", playing.has(room.code));
+    reply({ id: player.id, token: player.token, name: player.name, colour: player.colour });
+    socket.emit("game:playing", playing.get(room.code) ?? ""); const bomb = bombs.get(room.code); if (bomb) socket.emit("bomb:state", bomb.state());
     sendPlayers(room);
   });
 
-  socket.on("game:start", () => {
+  socket.on("bomb:pass", () => { if (joined) bombs.get(joined.room.code)?.input(joined.player.id); }); socket.on("game:start", (choice: unknown) => { const game = choice === "bomb" ? "bomb" : "tilt";
     const room = hosted;
-    if (!room || counting.has(room.code) || playing.has(room.code) || !room.players.some((p) => p.connected)) return;
+    if (!room || counting.has(room.code) || playing.has(room.code) || room.players.filter((p) => p.connected).length < (game === "bomb" ? 2 : 1)) return;
     counting.add(room.code);
     [3, 2, 1, 0, null].forEach((n, i) =>
       setTimeout(() => {
         io.to(room.code).emit("game:countdown", n);
         if (n !== null) return;
         counting.delete(room.code);
-        if (getRoom(room.code)) setPlaying(room.code, true);
+        if (!getRoom(room.code)) return; setPlaying(room.code, game); if (game === "bomb") { const bomb = startBomb(room, (s) => io.to(room.code).emit("bomb:state", s)); bombs.set(room.code, bomb); bomb.start(); }
       }, i * 1000),
     );
   });
 
   socket.on("game:end", () => {
-    if (hosted) setPlaying(hosted.code, false);
+    if (hosted) setPlaying(hosted.code, "");
   });
 
   socket.on("input:tilt", (value: unknown) => {
@@ -86,7 +87,7 @@ io.on("connection", (socket) => {
   socket.on("disconnect", () => {
     if (hosted) {
       io.to(hosted.code).emit("room:closed");
-      playing.delete(hosted.code);
+      setPlaying(hosted.code, "");
       deleteRoom(hosted.code);
     }
     if (joined && joined.player.socketId === socket.id) {
@@ -99,3 +100,4 @@ io.on("connection", (socket) => {
 httpServer.listen(PORT, () => {
   console.log(`Server running at http://localhost:${PORT}`);
 });
+

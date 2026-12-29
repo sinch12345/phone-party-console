@@ -1,4 +1,5 @@
-﻿import TiltHost from "../../games/tiltRacer/TiltHost";
+﻿import BombHost, { type BombState } from "../../games/hotPotato/BombHost";
+import TiltHost from "../../games/tiltRacer/TiltHost";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { QRCodeSVG } from "qrcode.react";
@@ -11,15 +12,15 @@ export default function Host() {
   const socketRef = useRef<Socket | null>(null);
   const [code, setCode] = useState("");
   const [players, setPlayers] = useState<Player[]>([]);
-  const [count, setCount] = useState<number | null>(null); const [playing, setPlaying] = useState(false);
-  const ready = players.some((p) => p.connected);
+  const [count, setCount] = useState<number | null>(null); const [playing, setPlaying] = useState(""); const [choice, setChoice] = useState("tilt"); const [bomb, setBomb] = useState<BombState | null>(null);
+  
 
   useEffect(() => {
     const socket = io();
     socketRef.current = socket;
     socket.on("connect", () => socket.emit("room:create", setCode));
     socket.on("room:players", setPlayers);
-    socket.on("game:countdown", setCount); socket.on("game:playing", setPlaying); socket.on("disconnect", () => setPlaying(false));
+    socket.on("game:countdown", setCount); socket.on("game:playing", (g: string) => { setPlaying(g); if (!g) setBomb(null); }); socket.on("bomb:state", setBomb); socket.on("disconnect", () => setPlaying(""));
     socket.on("disconnect", () => {
       setCode("");
       setPlayers([]);
@@ -30,7 +31,7 @@ export default function Host() {
     };
   }, []);
 
-  const joinUrl = `${location.origin}/?room=${code}`;
+  const ready = players.filter((p) => p.connected).length >= (choice === "bomb" ? 2 : 1); const joinUrl = `${location.origin}/?room=${code}`;
 
   return (
     <main className="sunburst flex min-h-screen flex-col items-center gap-8 p-6 text-center text-cream">
@@ -55,12 +56,20 @@ export default function Host() {
           </div>
         </section>
       </div>
-      <motion.button whileHover={{ y: -4 }} whileTap={{ scale: 0.95 }} disabled={!ready} onClick={() => socketRef.current?.emit("game:start")} className="rounded-2xl bg-lime px-12 py-4 text-3xl font-bold text-ink shadow-[0_7px_0_var(--purple-dark)] disabled:opacity-50">
+      <div className="flex flex-wrap justify-center gap-4">
+        {[["tilt", "Tilt Racer"], ["bomb", "Hot Potato Bomb (2+)"]].map(([key, label]) => (
+          <button key={key} aria-pressed={choice === key} onClick={() => setChoice(key)} className={`rounded-2xl border-4 px-6 py-3 text-2xl font-bold ${choice === key ? "border-lime bg-cream text-ink" : "border-cream text-cream"}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <motion.button whileHover={{ y: -4 }} whileTap={{ scale: 0.95 }} disabled={!ready} onClick={() => socketRef.current?.emit("game:start", choice)} className="rounded-2xl bg-lime px-12 py-4 text-3xl font-bold text-ink shadow-[0_7px_0_var(--purple-dark)] disabled:opacity-50">
         Start game
       </motion.button>
       <a href="/" className="font-bold underline">Back home</a>
-      <Countdown value={count} />{playing && socketRef.current && <TiltHost socket={socketRef.current} players={players} />}
+      <Countdown value={count} />{playing === "bomb" && bomb && socketRef.current && <BombHost socket={socketRef.current} state={bomb} players={players} />}{playing === "tilt" && socketRef.current && <TiltHost socket={socketRef.current} players={players} />}
     </main>
   );
 }
+
 

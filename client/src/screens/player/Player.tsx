@@ -1,11 +1,13 @@
-﻿import TiltPad from "../../games/tiltRacer/TiltPad";
+﻿import BombPad from "../../games/hotPotato/BombPad";
+import type { BombState } from "../../games/hotPotato/BombHost";
+import TiltPad from "../../games/tiltRacer/TiltPad";
 import Countdown from "../../components/Countdown";
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { io, type Socket } from "socket.io-client";
 
 const COLOURS = ["#FF5C5C", "#3454D1", "#55D6A0", "#FFD43B", "#FF914D", "#F5109B", "#72DDF7", "#9200C8"];
-type Me = { token: string; name: string; colour: string };
+type Me = { id: string; token: string; name: string; colour: string };
 
 export default function Player({ code }: { code: string }) {
   const key = `ppc-${code}`;
@@ -14,7 +16,7 @@ export default function Player({ code }: { code: string }) {
   const [colour, setColour] = useState(COLOURS[0]);
   const [me, setMe] = useState<Me | null>(null);
   const [online, setOnline] = useState(false);
-  const [error, setError] = useState(""); const [count, setCount] = useState<number | null>(null); const [playing, setPlaying] = useState(false);
+  const [error, setError] = useState(""); const [count, setCount] = useState<number | null>(null); const [playing, setPlaying] = useState(""); const [bomb, setBomb] = useState<BombState | null>(null);
 
   function join(data: { name: string; colour: string; token?: string }) {
     socketRef.current?.emit("player:join", { code, ...data }, (res: Me & { error?: string }) => {
@@ -34,7 +36,7 @@ export default function Player({ code }: { code: string }) {
       const saved = localStorage.getItem(key);
       if (saved) join(JSON.parse(saved));
     });
-    socket.on("game:countdown", setCount); socket.on("game:playing", setPlaying); socket.on("disconnect", () => setPlaying(false)); socket.on("disconnect", () => { setOnline(false); setCount(null); });
+    socket.on("game:countdown", setCount); socket.on("game:playing", (g: string) => { setPlaying(g); if (!g) setBomb(null); }); socket.on("bomb:state", setBomb); socket.on("disconnect", () => setPlaying("")); socket.on("disconnect", () => { setOnline(false); setCount(null); });
     socket.on("room:closed", () => {
       setMe(null);
       setError("The host closed this room.");
@@ -66,11 +68,12 @@ export default function Player({ code }: { code: string }) {
             </motion.button>
           </div>
         )}
-        <Countdown value={count} />{playing && me && socketRef.current && <TiltPad socket={socketRef.current} colour={me.colour} />}{error && <p className="font-bold">{error}</p>}
+        <Countdown value={count} />{playing === "bomb" && bomb && me && socketRef.current && <BombPad socket={socketRef.current} state={bomb} id={me.id} colour={me.colour} />}{playing === "tilt" && me && socketRef.current && <TiltPad socket={socketRef.current} colour={me.colour} />}{error && <p className="font-bold">{error}</p>}
         <p className="m-0 mt-4">{online ? "Connected" : "Reconnecting..."}</p>
       </div>
     </main>
   );
 }
+
 
 
