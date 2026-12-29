@@ -85,7 +85,7 @@ function kart(c: Ctx, x: number, y: number, s: number, colour: string, turn: num
   c.restore();
 }
 
-function view(c: Ctx, w: number, h: number, car: Car, cars: Car[], time: number) {
+export function view(c: Ctx, w: number, h: number, car: Car, cars: Car[], time: number) {
   const hor = h * 0.4, u = Math.min(w, h * 1.6) / 100;
   const sky = c.createLinearGradient(0, 0, 0, hor);
   sky.addColorStop(0, "#9B7BEA");
@@ -144,7 +144,7 @@ function view(c: Ctx, w: number, h: number, car: Car, cars: Car[], time: number)
       const od = o.z - camZ;
       if (o === car || od < 1 || Math.floor(o.z) !== base + i) return;
       const p = project(i, o.x, od);
-      kart(c, p.x, p.y, p.half * 0.42, o.colour, 0, o.boost > 0);
+      kart(c, p.x, p.y, p.half * 0.42, o.colour, 0, o.boost > 0); text(c, o.name, p.x, p.y - p.half * 0.45, Math.max(10, p.half * 0.12));
     });
   }
   kart(c, w / 2, h * 0.84, w * 0.34 * 0.45, car.colour, Math.max(-1, Math.min(1, curve(car.z) * 60)), car.boost > 0);
@@ -188,7 +188,7 @@ export default function TiltHost({ socket, players }: { socket: Socket; players:
     socket.on("game:input", read);
     const n = roster.current.length;
     const cars: Car[] = roster.current.map((p, i) => ({ ...p, x: n > 1 ? -0.6 + (1.2 * i) / (n - 1) : 0, z: 0, speed: 0, boost: 0, coins: 0 }));
-    let winner = "", last = performance.now(), frame = 0; const sound = createSound();
+    let winner = "", last = performance.now(), frame = 0; const sound = createSound(); let sent = 0;
 
     function loop(time: number) {
       const dt = Math.max(0, Math.min(0.05, (time - last) / 1000));
@@ -208,7 +208,7 @@ export default function TiltHost({ socket, players }: { socket: Socket; players:
         }
         if (Math.floor(before / LAP) < Math.floor(car.z / LAP) && car.z < LAP * LAPS) sound.lap(); if (car.z >= LAP * LAPS && !winner) { winner = car.name; sound.win(); }
       }
-      sound.engine(cars.reduce((s, o) => s + o.speed, 0) / (n || 1), cars.reduce((s, o) => s + o.z, 0)); if (canvas.width !== innerWidth || canvas.height !== innerHeight) {
+      sound.engine(cars.reduce((s, o) => s + o.speed, 0) / (n || 1), cars.reduce((s, o) => s + o.z, 0)); if (time - sent > 66) { sent = time; socket.volatile.emit("race:state", { cars, winner, paused: paused.current }); } if (canvas.width !== innerWidth || canvas.height !== innerHeight) {
         canvas.width = innerWidth;
         canvas.height = innerHeight;
       }
@@ -255,5 +255,6 @@ export default function TiltHost({ socket, players }: { socket: Socket; players:
     </div>
   );
 }
+
 
 

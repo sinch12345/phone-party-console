@@ -58,7 +58,7 @@ io.on("connection", (socket) => {
     sendPlayers(room);
   });
 
-  socket.on("room:mode", (mode: unknown) => { if (!hosted) return; const value = mode === "online" ? "online" : "party"; modes.set(hosted.code, value); io.to(hosted.code).emit("room:mode", value); }); socket.on("bomb:pass", () => { if (joined) bombs.get(joined.room.code)?.input(joined.player.id); }); socket.on("game:start", (choice: unknown) => { const game = choice === "bomb" ? "bomb" : "tilt";
+  socket.on("race:state", (state: unknown) => { if (hosted && playing.get(hosted.code) === "tilt") socket.to(hosted.code).volatile.emit("race:state", state); }); socket.on("room:mode", (mode: unknown) => { if (!hosted) return; const value = mode === "online" ? "online" : "party"; modes.set(hosted.code, value); io.to(hosted.code).emit("room:mode", value); }); socket.on("bomb:pass", () => { if (joined) bombs.get(joined.room.code)?.input(joined.player.id); }); socket.on("game:start", (choice: unknown) => { const game = choice === "bomb" ? "bomb" : "tilt";
     const room = hosted;
     if (!room || counting.has(room.code) || playing.has(room.code) || room.players.filter((p) => p.connected).length < (game === "bomb" ? 2 : 1)) return;
     counting.add(room.code);
@@ -100,5 +100,6 @@ io.on("connection", (socket) => {
 httpServer.listen(PORT, () => {
   console.log(`Server running at http://localhost:${PORT}`);
 });
+
 
 

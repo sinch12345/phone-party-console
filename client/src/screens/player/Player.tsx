@@ -68,12 +68,13 @@ export default function Player({ code }: { code: string }) {
             </motion.button>
           </div>
         )}
-        <Countdown value={count} />{playing === "bomb" && bomb && me && socketRef.current && <BombPad socket={socketRef.current} state={bomb} id={me.id} colour={me.colour} />}{playing === "tilt" && me && socketRef.current && <TiltPad socket={socketRef.current} colour={me.colour} />}{error && <p className="font-bold">{error}</p>}
+        <Countdown value={count} />{playing === "bomb" && bomb && me && socketRef.current && <BombPad socket={socketRef.current} state={bomb} id={me.id} colour={me.colour} />}{playing === "tilt" && me && socketRef.current && <TiltPad socket={socketRef.current} colour={me.colour} id={me.id} online={mode === "online"} />}{error && <p className="font-bold">{error}</p>}
         <p className="m-0 mt-4">{online ? "Connected" : "Reconnecting..."}</p>
       </div>
     </main>
   );
 }
+
 
 
 
