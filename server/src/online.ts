@@ -1,8 +1,8 @@
 ﻿import type { Server, Socket } from "socket.io";
 import { createRoom, deleteRoom, getRoom } from "./rooms/rooms.js";
-import { startRace } from "./games/race.js";
+import { startRace } from "./games/race.js"; import { startBomb } from "./games/hotPotato.js";
 
-type State = { inputs: Map<string, { steer: number; pedal: number }>; stop?: () => void; busy: boolean };
+type State = { inputs: Map<string, { steer: number; pedal: number }>; stop?: () => void; busy: boolean; bomb?: ReturnType<typeof startBomb> };
 const rooms = new Map<string, State>();
 
 export function registerOnline(io: Server, socket: Socket) {
@@ -35,13 +35,13 @@ export function registerOnline(io: Server, socket: Socket) {
     const state = rooms.get(code);
     if (typeof reply !== "function" || !state || !me()) return;
     reply({ host: isHost() });
-    if (state.stop) socket.emit("game:playing", "tilt");
+    if (state.stop) socket.emit("game:playing", state.bomb ? "bomb" : "tilt"); if (state.bomb) socket.emit("bomb:state", state.bomb.state());
   });
 
-  socket.on("online:start", () => {
+  socket.on("online:start", (game: unknown) => {
     const state = rooms.get(code);
     const room = getRoom(code);
-    if (!state || !room || !isHost() || state.busy || state.stop) return;
+    if (!state || !room || !isHost() || state.busy || state.stop || (game === "bomb" && room.players.filter((p) => p.connected).length < 2)) return;
     state.busy = true;
     [3, 2, 1, 0, null].forEach((n, i) =>
       setTimeout(() => {
@@ -49,7 +49,7 @@ export function registerOnline(io: Server, socket: Socket) {
         if (n !== null) return;
         state.busy = false;
         state.inputs.clear();
-        io.to(room.code).emit("game:playing", "tilt");
+        if (game === "bomb") { io.to(room.code).emit("game:playing", "bomb"); const bomb = startBomb(room, (s) => io.to(room.code).emit("bomb:state", s)); state.bomb = bomb; state.stop = bomb.end; bomb.start(); return; } io.to(room.code).emit("game:playing", "tilt");
         state.stop = startRace(room, state.inputs, (s) => io.to(room.code).volatile.emit("race:state", s));
       }, i * 1000),
     );
@@ -59,11 +59,11 @@ export function registerOnline(io: Server, socket: Socket) {
     const state = rooms.get(code);
     if (!state || !isHost()) return;
     state.stop?.();
-    state.stop = undefined;
+    state.stop = undefined; state.bomb = undefined;
     io.to(code).emit("game:playing", "");
   });
 
-  const input = (key: "steer" | "pedal", value: unknown) => {
+  socket.on("bomb:pass", () => { const player = me(); if (player) rooms.get(code)?.bomb?.input(player.id); }); const input = (key: "steer" | "pedal", value: unknown) => {
     const player = me();
     const state = rooms.get(code);
     if (!player || !state || typeof value !== "number" || !Number.isFinite(value)) return;
@@ -74,3 +74,11 @@ export function registerOnline(io: Server, socket: Socket) {
   socket.on("input:tilt", (v: unknown) => input("steer", v));
   socket.on("input:pedal", (v: unknown) => input("pedal", v));
 }
+
+
+
+
+
+
+
+

@@ -14,9 +14,9 @@ export default function OnlineBar({ socket, code, me, playing, onOnline }: { soc
   if (!host) return null;
   const style = "rounded-full bg-lime px-5 py-2 text-lg font-bold text-ink";
   return (
-    <div className="fixed inset-x-0 top-2 z-[45] flex justify-center gap-3">
+    <div className="fixed inset-x-0 top-2 z-[45] flex flex-wrap justify-center gap-3">
       {playing ? (
-        <button className={style} onClick={() => socket.emit("online:end")}>End race</button>
+        <button className={style} onClick={() => socket.emit("online:end")}>End game</button>
       ) : (
         <>
           <button className={style} onClick={() => {
@@ -24,9 +24,12 @@ export default function OnlineBar({ socket, code, me, playing, onOnline }: { soc
             if (navigator.share) navigator.share({ url }).catch(() => {});
             else navigator.clipboard.writeText(url);
           }}>Invite friends</button>
-          <button className={style} onClick={() => socket.emit("online:start")}>Start race</button>
+          <button className={style} onClick={() => socket.emit("online:start", "tilt")}>Start race</button><button className={style} onClick={() => socket.emit("online:start", "bomb")}>Start bomb (2+)</button>
         </>
       )}
     </div>
   );
 }
+
+
+
