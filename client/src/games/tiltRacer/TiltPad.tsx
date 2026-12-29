@@ -9,11 +9,11 @@ type Props = { socket: Socket; colour: string; id: string; online: boolean };
 export default function TiltPad({ socket, colour, id, online }: Props) {
   const [enabled, setEnabled] = useState(false);
   const tilt = useRef(0);
-  const touch = useRef(0);
+  const touch = useRef(0); const pedal = useRef(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    const timer = setInterval(() => socket.emit("input:tilt", touch.current || tilt.current), 50);
+    const timer = setInterval(() => { socket.emit("input:tilt", touch.current || tilt.current); socket.emit("input:pedal", pedal.current); }, 50);
     navigator.wakeLock?.request("screen").catch(() => {});
     return () => clearInterval(timer);
   }, [socket]);
@@ -101,6 +101,13 @@ export default function TiltPad({ socket, colour, id, online }: Props) {
           </button>
         )}
         <div className="flex gap-3">
+          {[[-1, "BRAKE", "bg-[#FF5C5C]"], [1, "GO", "bg-[#55D6A0]"]].map(([value, label, look]) => (
+            <button key={label} onPointerDown={() => (pedal.current = Number(value))} onPointerUp={() => (pedal.current = 0)} onPointerLeave={() => (pedal.current = 0)} onPointerCancel={() => (pedal.current = 0)} onContextMenu={(e) => e.preventDefault()} className={`h-20 flex-1 rounded-3xl text-3xl font-bold text-ink ${look}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="flex gap-3">
           {arrow(-1, "<")}
           {arrow(1, ">")}
         </div>
@@ -108,3 +115,6 @@ export default function TiltPad({ socket, colour, id, online }: Props) {
     </div>
   );
 }
+
+
+

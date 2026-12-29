@@ -185,7 +185,7 @@ export default function TiltHost({ socket, players }: { socket: Socket; players:
     const canvas = ref.current!, c = canvas.getContext("2d")!;
     const steer: Record<string, number> = {};
     const read = (d: { id: string; steer: number }) => (steer[d.id] = d.steer);
-    socket.on("game:input", read);
+    socket.on("game:input", read); const pedal: Record<string, number> = {}; socket.on("game:pedal", (d: { id: string; pedal: number }) => (pedal[d.id] = d.pedal));
     const n = roster.current.length;
     const cars: Car[] = roster.current.map((p, i) => ({ ...p, x: n > 1 ? -0.6 + (1.2 * i) / (n - 1) : 0, z: 0, speed: 0, boost: 0, coins: 0 }));
     let winner = "", last = performance.now(), frame = 0; const sound = createSound(); let sent = 0;
@@ -194,11 +194,11 @@ export default function TiltHost({ socket, players }: { socket: Socket; players:
       const dt = Math.max(0, Math.min(0.05, (time - last) / 1000));
       last = time;
       if (!winner && !paused.current) for (const car of cars) {
-        const target = Math.abs(car.x) > 1.1 ? 10 : car.boost > 0 ? 30 : 22;
-        car.speed += (target - car.speed) * Math.min(1, dt * 2);
+        const target = pedal[car.id] !== 1 ? 0 : Math.abs(car.x) > 1.1 ? 10 : car.boost > 0 ? 30 : 22;
+        car.speed += (target - car.speed) * Math.min(1, dt * (pedal[car.id] === -1 ? 6 : 2));
         car.boost = Math.max(0, car.boost - dt);
         const bend = (curve(car.z) / 0.012) * 0.55 * (car.speed / 22);
-        car.x = Math.max(-1.8, Math.min(1.8, car.x + ((steer[car.id] ?? 0) * 1.8 - bend) * dt));
+        car.x = Math.max(-1.8, Math.min(1.8, car.x + ((steer[car.id] ?? 0) * 1.8 * Math.min(1, car.speed / 10) - bend) * dt));
         const before = car.z;
         car.z += car.speed * dt;
         for (let seg = Math.floor(before) + 1; seg <= car.z; seg++) {
@@ -233,7 +233,7 @@ export default function TiltHost({ socket, players }: { socket: Socket; players:
     frame = requestAnimationFrame(loop);
     return () => {
       cancelAnimationFrame(frame); sound.close();
-      socket.off("game:input", read);
+      socket.off("game:input", read); socket.off("game:pedal");
     };
   }, [socket, round]);
 
@@ -255,6 +255,11 @@ export default function TiltHost({ socket, players }: { socket: Socket; players:
     </div>
   );
 }
+
+
+
+
+
 
 
 

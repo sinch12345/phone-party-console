@@ -72,7 +72,7 @@ io.on("connection", (socket) => {
     );
   });
 
-  socket.on("game:end", () => {
+  let lastPedal = 0; socket.on("input:pedal", (v: unknown) => { if (!joined || Date.now() - lastPedal < 30 || (v !== 1 && v !== 0 && v !== -1)) return; lastPedal = Date.now(); io.to(joined.room.hostId).emit("game:pedal", { id: joined.player.id, pedal: v }); }); socket.on("game:end", () => {
     if (hosted) setPlaying(hosted.code, "");
   });
 
@@ -100,6 +100,7 @@ io.on("connection", (socket) => {
 httpServer.listen(PORT, () => {
   console.log(`Server running at http://localhost:${PORT}`);
 });
+
 
 
 
