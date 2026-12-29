@@ -113,11 +113,11 @@ export default function App() {
         </h2>
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {games.map(([title, action], i) => (
-            <motion.article key={title} whileHover={{ y: -8 }} className="relative h-72 overflow-hidden rounded-[2.5rem]">
+            <motion.article key={title} onClick={() => { if (i === 0) location.assign(matchMedia("(pointer: coarse)").matches ? "/?online=1" : "/?host=1&game=tilt"); if (i === 1) location.assign("/?host=1&game=bomb"); }} style={{ cursor: i < 2 ? "pointer" : "default" }} whileHover={{ y: -8 }} className="relative h-72 overflow-hidden rounded-[2.5rem]">
               <Scene hue={(i * 55) % 360} />
               <div className="absolute inset-x-3 bottom-3 rounded-full bg-cream px-6 py-3 shadow-[0_5px_0_rgb(0_0_0/0.15)]">
                 <h3 className="m-0 text-xl font-bold">{title}</h3>
-                <p className="m-0">{action}. Coming soon.</p>
+                <p className="m-0">{action}. {i < 2 ? "Play now!" : "Coming soon."}</p>
               </div>
             </motion.article>
           ))}
@@ -126,4 +126,6 @@ export default function App() {
     </main>
   );
 }
+
+
 

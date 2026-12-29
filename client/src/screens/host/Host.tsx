@@ -12,7 +12,7 @@ export default function Host() {
   const socketRef = useRef<Socket | null>(null);
   const [code, setCode] = useState(""); const [mode, setMode] = useState("party"); const [shared, setShared] = useState(""); useEffect(() => { if (code) socketRef.current?.emit("room:mode", mode); }, [mode, code]);
   const [players, setPlayers] = useState<Player[]>([]);
-  const [count, setCount] = useState<number | null>(null); const [playing, setPlaying] = useState(""); const [choice, setChoice] = useState("tilt"); const [bomb, setBomb] = useState<BombState | null>(null);
+  const [count, setCount] = useState<number | null>(null); const [playing, setPlaying] = useState(""); const [choice, setChoice] = useState(new URLSearchParams(location.search).get("game") ?? "tilt"); const [bomb, setBomb] = useState<BombState | null>(null);
   
 
   useEffect(() => {
@@ -87,6 +87,7 @@ export default function Host() {
     </main>
   );
 }
+
 
 
 
