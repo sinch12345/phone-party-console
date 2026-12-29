@@ -11,7 +11,7 @@ const app = express();
 const httpServer = createServer(app);
 const io = new Server(httpServer, { maxHttpBufferSize: 10_000 });
 const counting = new Set<string>();
-const playing = new Map<string, string>(); const bombs = new Map<string, ReturnType<typeof startBomb>>();
+const playing = new Map<string, string>(); const modes = new Map<string, string>(); const bombs = new Map<string, ReturnType<typeof startBomb>>();
 
 app.use(express.static(fileURLToPath(new URL("../../client/dist", import.meta.url))));
 app.get("/api/health", (_req, res) => {
@@ -54,11 +54,11 @@ io.on("connection", (socket) => {
     joined = { room, player };
     socket.join(room.code);
     reply({ id: player.id, token: player.token, name: player.name, colour: player.colour });
-    socket.emit("game:playing", playing.get(room.code) ?? ""); const bomb = bombs.get(room.code); if (bomb) socket.emit("bomb:state", bomb.state());
+    socket.emit("room:mode", modes.get(room.code) ?? "party"); socket.emit("game:playing", playing.get(room.code) ?? ""); const bomb = bombs.get(room.code); if (bomb) socket.emit("bomb:state", bomb.state());
     sendPlayers(room);
   });
 
-  socket.on("bomb:pass", () => { if (joined) bombs.get(joined.room.code)?.input(joined.player.id); }); socket.on("game:start", (choice: unknown) => { const game = choice === "bomb" ? "bomb" : "tilt";
+  socket.on("room:mode", (mode: unknown) => { if (!hosted) return; const value = mode === "online" ? "online" : "party"; modes.set(hosted.code, value); io.to(hosted.code).emit("room:mode", value); }); socket.on("bomb:pass", () => { if (joined) bombs.get(joined.room.code)?.input(joined.player.id); }); socket.on("game:start", (choice: unknown) => { const game = choice === "bomb" ? "bomb" : "tilt";
     const room = hosted;
     if (!room || counting.has(room.code) || playing.has(room.code) || room.players.filter((p) => p.connected).length < (game === "bomb" ? 2 : 1)) return;
     counting.add(room.code);
@@ -88,7 +88,7 @@ io.on("connection", (socket) => {
     if (hosted) {
       io.to(hosted.code).emit("room:closed");
       setPlaying(hosted.code, "");
-      deleteRoom(hosted.code);
+      modes.delete(hosted.code); deleteRoom(hosted.code);
     }
     if (joined && joined.player.socketId === socket.id) {
       joined.player.connected = false;
@@ -100,4 +100,5 @@ io.on("connection", (socket) => {
 httpServer.listen(PORT, () => {
   console.log(`Server running at http://localhost:${PORT}`);
 });
+
 

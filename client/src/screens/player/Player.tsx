@@ -16,7 +16,7 @@ export default function Player({ code }: { code: string }) {
   const [colour, setColour] = useState(COLOURS[0]);
   const [me, setMe] = useState<Me | null>(null);
   const [online, setOnline] = useState(false);
-  const [error, setError] = useState(""); const [count, setCount] = useState<number | null>(null); const [playing, setPlaying] = useState(""); const [bomb, setBomb] = useState<BombState | null>(null);
+  const [error, setError] = useState(""); const [mode, setMode] = useState("party"); const [count, setCount] = useState<number | null>(null); const [playing, setPlaying] = useState(""); const [bomb, setBomb] = useState<BombState | null>(null);
 
   function join(data: { name: string; colour: string; token?: string }) {
     socketRef.current?.emit("player:join", { code, ...data }, (res: Me & { error?: string }) => {
@@ -36,7 +36,7 @@ export default function Player({ code }: { code: string }) {
       const saved = localStorage.getItem(key);
       if (saved) join(JSON.parse(saved));
     });
-    socket.on("game:countdown", setCount); socket.on("game:playing", (g: string) => { setPlaying(g); if (!g) setBomb(null); }); socket.on("bomb:state", setBomb); socket.on("disconnect", () => setPlaying("")); socket.on("disconnect", () => { setOnline(false); setCount(null); });
+    socket.on("game:countdown", setCount); socket.on("game:playing", (g: string) => { setPlaying(g); if (!g) setBomb(null); }); socket.on("bomb:state", setBomb); socket.on("room:mode", setMode); socket.on("disconnect", () => setPlaying("")); socket.on("disconnect", () => { setOnline(false); setCount(null); });
     socket.on("room:closed", () => {
       setMe(null);
       setError("The host closed this room.");
@@ -52,7 +52,7 @@ export default function Player({ code }: { code: string }) {
         {me ? (
           <motion.div initial={{ scale: 0.5 }} animate={{ scale: 1 }}>
             <h1 className="m-0 break-words font-display text-3xl font-normal">{me.name}</h1>
-            <p className="text-2xl">You're in! Watch the big screen.</p>
+            <p className="text-2xl">{mode === "online" ? "You're in! This is an online room." : "You're in! Watch the big screen."}</p>
           </motion.div>
         ) : (
           <div className="flex flex-col gap-5">
@@ -74,6 +74,7 @@ export default function Player({ code }: { code: string }) {
     </main>
   );
 }
+
 
 
 

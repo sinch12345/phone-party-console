@@ -10,7 +10,7 @@ type Player = { id: string; name: string; colour: string; connected: boolean };
 
 export default function Host() {
   const socketRef = useRef<Socket | null>(null);
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(""); const [mode, setMode] = useState("party"); const [shared, setShared] = useState(""); useEffect(() => { if (code) socketRef.current?.emit("room:mode", mode); }, [mode, code]);
   const [players, setPlayers] = useState<Player[]>([]);
   const [count, setCount] = useState<number | null>(null); const [playing, setPlaying] = useState(""); const [choice, setChoice] = useState("tilt"); const [bomb, setBomb] = useState<BombState | null>(null);
   
@@ -56,6 +56,22 @@ export default function Host() {
           </div>
         </section>
       </div>
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        {[["party", "Party: same room"], ["online", "Online: far away"]].map(([key, label]) => (
+          <button key={key} aria-pressed={mode === key} onClick={() => setMode(key)} className={`rounded-full px-5 py-2 text-xl font-bold ${mode === key ? "bg-lime text-ink" : "bg-purple-dark text-cream"}`}>
+            {label}
+          </button>
+        ))}
+        {mode === "online" && (
+          <button disabled={!code} onClick={async () => {
+            if (navigator.share) return navigator.share({ title: "Phone Party", url: joinUrl }).catch(() => {});
+            await navigator.clipboard.writeText(joinUrl);
+            setShared("Link copied!");
+          }} className="rounded-full bg-cream px-5 py-2 text-xl font-bold text-ink">
+            {shared || "Share invite link"}
+          </button>
+        )}
+      </div>
       <div className="flex flex-wrap justify-center gap-4">
         {[["tilt", "Tilt Racer"], ["bomb", "Hot Potato Bomb (2+)"]].map(([key, label]) => (
           <button key={key} aria-pressed={choice === key} onClick={() => setChoice(key)} className={`rounded-2xl border-4 px-6 py-3 text-2xl font-bold ${choice === key ? "border-lime bg-cream text-ink" : "border-cream text-cream"}`}>
@@ -71,5 +87,6 @@ export default function Host() {
     </main>
   );
 }
+
 
 
