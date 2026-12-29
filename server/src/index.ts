@@ -7,7 +7,7 @@ import { createRoom, deleteRoom, getRoom, joinRoom, publicPlayers, type Player, 
 
 const PORT = Number(process.env.PORT) || 3000;
 
-const app = express();
+import { registerOnline } from "./online.js"; const app = express();
 const httpServer = createServer(app);
 const io = new Server(httpServer, { maxHttpBufferSize: 10_000 });
 const counting = new Set<string>();
@@ -18,7 +18,7 @@ app.get("/api/health", (_req, res) => {
   res.json({ ok: true });
 });
 
-io.on("connection", (socket) => {
+io.on("connection", (socket) => { registerOnline(io, socket);
   let hosted: Room | undefined;
   let joined: { room: Room; player: Player } | undefined;
   let lastRequest = 0;
@@ -100,6 +100,8 @@ io.on("connection", (socket) => {
 httpServer.listen(PORT, () => {
   console.log(`Server running at http://localhost:${PORT}`);
 });
+
+
 
 
 
