@@ -44,7 +44,7 @@ export function createSound() {
       tone(988, 990, 0.1);
       tone(1319, 1320, 0.2, 0.08);
     },
-    boost: () => tone(200, 900, 0.5, 0, "triangle"),
+    boom: () => tone(180, 40, 0.8, 0, "square"), boost: () => tone(200, 900, 0.5, 0, "triangle"),
     lap() {
       tone(660, 661, 0.15);
       tone(880, 881, 0.25, 0.15);
@@ -56,3 +56,4 @@ export function createSound() {
     },
   };
 }
+

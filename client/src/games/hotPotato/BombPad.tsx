@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import type { Socket } from "socket.io-client";
 import type { BombState } from "./BombHost";
 
-export default function BombPad({ socket, state, id, colour }: { socket: Socket; state: BombState; id: string; colour: string }) {
+import Mascot from "./Mascot"; export default function BombPad({ socket, state, id, colour }: { socket: Socket; state: BombState; id: string; colour: string }) {
   const [flick, setFlick] = useState(false);
   const last = useRef(0);
   const place = useRef(0);
@@ -38,19 +38,19 @@ export default function BombPad({ socket, state, id, colour }: { socket: Socket;
     setFlick(true);
   }
 
-  let icon = "\u{1F605}", title = "You're SAFE... for now!", text = `${state.name} has the bomb. Stay alert!`, back = colour;
-  if (mine) [icon, title, text, back] = ["\u{1F4A3}", "GET RID OF IT!", "Flick your phone to pass!", "#FF3B3B"];
+  let icon = "\u{1F605}", title = "PHEW! YOU'RE SAFE!", text = `${state.name} has the bomb. Stay alert!`, back = "#2E9E72";
+  if (mine) [icon, title, text, back] = ["\u{1F4A3}", "OH NO! YOU GOT IT!", "Flick your phone to pass!", "#FF3B3B"];
   if (boom) [icon, title, text] = ["\u{1F4A5}", "BOOM!", "You're out!"];
-  if (out) [icon, title, text, back] = ["\u{1F480}", "BOOM! You're out!", `You placed #${place.current}. ${state.name} has the bomb.`, "#2A0A3D"];
+  if (out) [icon, title, text, back] = ["\u{1F480}", "BOOOOM! You got caught!", `You placed #${place.current}. ${state.name} has the bomb.`, "#2A0A3D"];
   if (over) [icon, title, text, back] = won
-    ? ["\u{1F3C6}", "YOU SURVIVED!", "You're the winner!", "#5A9E00"]
+    ? ["\u{1F3C6}", "BOMB SURVIVOR!", "You're the winner!", "#5A9E00"]
     : ["\u{1F389}", `${state.name} wins!`, "Waiting for the host to start again.", colour];
 
   return (
     <div className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-5 p-6 text-center text-cream" style={{ background: back }}>
-      <motion.div key={icon} initial={{ scale: 0.2 }} animate={{ scale: boom ? 1.8 : 1, rotate: mine && !boom ? [-12, 12, -12] : 0 }} transition={{ rotate: { repeat: Infinity, duration: 0.35 } }} className="text-[9rem] leading-none">
+      <motion.div key={icon} initial={{ scale: 0.2 }} animate={{ scale: boom ? 1.8 : 1, rotate: mine && !boom ? [-12, 12, -12] : 0 }} transition={{ rotate: { repeat: Infinity, duration: 0.35 } }} className="text-[9rem] leading-none">{!over && <Mascot mood={out || boom ? "boom" : mine ? "scared" : "happy"} size={220} />}<span hidden={!over}>
         {icon}
-      </motion.div>
+      </span></motion.div>
       <h1 className="m-0 text-4xl font-bold">{title}</h1>
       <p className="m-0 text-2xl">{text}</p>
       {mine && !boom && (
@@ -64,3 +64,11 @@ export default function BombPad({ socket, state, id, colour }: { socket: Socket;
     </div>
   );
 }
+
+
+
+
+
+
+
+
