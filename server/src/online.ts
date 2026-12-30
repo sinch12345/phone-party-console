@@ -1,5 +1,5 @@
 ﻿import type { Server, Socket } from "socket.io";
-import { createRoom, deleteRoom, getRoom } from "./rooms/rooms.js";
+import { createRoom, deleteRoom, getRoom, publicPlayers } from "./rooms/rooms.js";
 import { startRace } from "./games/race.js"; import { startBomb } from "./games/hotPotato.js";
 
 type State = { inputs: Map<string, { steer: number; pedal: number }>; stop?: () => void; busy: boolean; bomb?: ReturnType<typeof startBomb> };
@@ -12,7 +12,7 @@ export function registerOnline(io: Server, socket: Socket) {
   const me = () => getRoom(code)?.players.find((p) => p.socketId === socket.id);
   const isHost = () => getRoom(code)?.players.find((p) => p.connected)?.socketId === socket.id;
 
-  socket.on("online:create", (reply: unknown) => {
+  const share = () => { const room = getRoom(code); if (room && rooms.has(code)) io.to(code).emit("room:players", publicPlayers(room)); }; socket.on("disconnect", () => setTimeout(share, 0)); socket.on("online:create", (reply: unknown) => {
     if (typeof reply !== "function" || created) return;
     created = true;
     const room = createRoom("");
@@ -34,7 +34,7 @@ export function registerOnline(io: Server, socket: Socket) {
     code = String(value);
     const state = rooms.get(code);
     if (typeof reply !== "function" || !state || !me()) return;
-    reply({ host: isHost() });
+    reply({ host: isHost() }); share();
     if (state.stop) socket.emit("game:playing", state.bomb ? "bomb" : "tilt"); if (state.bomb) socket.emit("bomb:state", state.bomb.state());
   });
 
@@ -74,6 +74,9 @@ export function registerOnline(io: Server, socket: Socket) {
   socket.on("input:tilt", (v: unknown) => input("steer", v));
   socket.on("input:pedal", (v: unknown) => input("pedal", v));
 }
+
+
+
 
 
 

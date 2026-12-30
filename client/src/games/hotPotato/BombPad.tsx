@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import type { Socket } from "socket.io-client";
 import type { BombState } from "./BombHost";
 
-import Mascot from "./Mascot"; export default function BombPad({ socket, state, id, colour }: { socket: Socket; state: BombState; id: string; colour: string }) {
+import Mascot from "./Mascot"; import Arena, { type Friend } from "./Arena"; export default function BombPad({ socket, state, id, colour, players }: { players: Friend[]; socket: Socket; state: BombState; id: string; colour: string }) {
   const [flick, setFlick] = useState(false);
   const last = useRef(0);
   const place = useRef(0);
@@ -48,7 +48,7 @@ import Mascot from "./Mascot"; export default function BombPad({ socket, state, 
 
   return (
     <div className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-5 p-6 text-center text-cream" style={{ background: back }}>
-      <motion.div key={icon} initial={{ scale: 0.2 }} animate={{ scale: boom ? 1.8 : 1, rotate: mine && !boom ? [-12, 12, -12] : 0 }} transition={{ rotate: { repeat: Infinity, duration: 0.35 } }} className="text-[9rem] leading-none">{!over && <Mascot mood={out || boom ? "boom" : mine ? "scared" : "happy"} size={220} />}<span hidden={!over}>
+      {players.length > 0 && !over && <Arena players={players} state={state} />}<motion.div key={icon} initial={{ scale: 0.2 }} animate={{ scale: boom ? 1.8 : 1, rotate: mine && !boom ? [-12, 12, -12] : 0 }} transition={{ rotate: { repeat: Infinity, duration: 0.35 } }} className="text-[9rem] leading-none">{!over && !players.length && <Mascot mood={out || boom ? "boom" : mine ? "scared" : "happy"} size={220} />}<span hidden={!over}>
         {icon}
       </span></motion.div>
       <h1 className="m-0 text-4xl font-bold">{title}</h1>
@@ -64,6 +64,10 @@ import Mascot from "./Mascot"; export default function BombPad({ socket, state, 
     </div>
   );
 }
+
+
+
+
 
 
 

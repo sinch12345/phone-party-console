@@ -1,35 +1,48 @@
-﻿import { useEffect, useState } from "react";
+﻿import { useEffect } from "react";
+import { motion } from "framer-motion";
 import type { Socket } from "socket.io-client";
+import type { Friend } from "../../games/hotPotato/Arena";
 
-export default function OnlineBar({ socket, code, me, playing, onOnline }: { socket: Socket; code: string; me: object; playing: string; onOnline: () => void }) {
-  const [host, setHost] = useState<boolean | null>(null);
+type Props = { socket: Socket; code: string; me: { id: string }; playing: string; roster: Friend[]; onOnline: () => void };
 
+export default function OnlineBar({ socket, code, me, playing, roster, onOnline }: Props) {
   useEffect(() => {
-    socket.emit("online:hello", code, (res: { host: boolean }) => {
-      setHost(res.host);
-      onOnline();
-    });
+    socket.emit("online:hello", code, onOnline);
   }, [me]);
 
-  if (!host) return null;
-  const style = "rounded-full bg-lime px-5 py-2 text-lg font-bold text-ink";
+  if (!roster.length) return null;
+  const host = roster.find((p) => p.connected)?.id === me.id;
+  const style = "rounded-full bg-lime px-5 py-3 text-lg font-bold text-ink disabled:opacity-40";
+
+  if (playing) return host ? (
+    <button className={`fixed left-1/2 top-2 z-[45] -translate-x-1/2 ${style}`} onClick={() => socket.emit("online:end")}>End game</button>
+  ) : null;
+
+  const count = roster.filter((p) => p.connected).length;
   return (
-    <div className="fixed inset-x-0 top-2 z-[45] flex flex-wrap justify-center gap-3">
-      {playing ? (
-        <button className={style} onClick={() => socket.emit("online:end")}>End game</button>
-      ) : (
-        <>
+    <div className="fixed inset-0 z-[45] flex flex-col items-center gap-4 overflow-auto bg-[#3454D1] p-6 text-center text-cream">
+      <h1 className="m-0 text-3xl font-bold">THE PARTY IS LOADING...</h1>
+      <p className="m-0 text-xl">{count}/8 players. Waiting for everyone!</p>
+      <div className="grid w-full max-w-sm grid-cols-2 gap-3">
+        {roster.map((p) => (
+          <motion.div key={p.id} initial={{ scale: 0 }} animate={{ scale: 1 }} className={`rounded-3xl bg-cream p-3 text-ink ${p.connected ? "" : "opacity-40"}`}>
+            <span className="mx-auto block size-12 rounded-full" style={{ background: p.colour }} />
+            <p className="m-0 truncate font-bold">{p.name}{p.id === me.id ? " (you)" : ""}</p>
+          </motion.div>
+        ))}
+      </div>
+      {host ? (
+        <div className="flex flex-wrap justify-center gap-3">
           <button className={style} onClick={() => {
-            const url = location.href;
-            if (navigator.share) navigator.share({ url }).catch(() => {});
-            else navigator.clipboard.writeText(url);
+            if (navigator.share) navigator.share({ url: location.href }).catch(() => {});
+            else navigator.clipboard.writeText(location.href);
           }}>Invite friends</button>
-          <button className={style} onClick={() => socket.emit("online:start", "tilt")}>Start race</button><button className={style} onClick={() => socket.emit("online:start", "bomb")}>Start bomb (2+)</button>
-        </>
+          <button className={style} onClick={() => socket.emit("online:start", "tilt")}>Start race</button>
+          <button className={style} disabled={count < 2} onClick={() => socket.emit("online:start", "bomb")}>Start bomb</button>
+        </div>
+      ) : (
+        <p className="m-0 text-lg">The host will start the game.</p>
       )}
     </div>
   );
 }
-
-
-

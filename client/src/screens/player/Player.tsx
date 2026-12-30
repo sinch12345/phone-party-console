@@ -7,7 +7,7 @@ import { motion } from "framer-motion";
 import { io, type Socket } from "socket.io-client";
 
 const COLOURS = ["#FF5C5C", "#3454D1", "#55D6A0", "#FFD43B", "#FF914D", "#F5109B", "#72DDF7", "#9200C8"];
-import OnlineBar from "./OnlineBar"; type Me = { id: string; token: string; name: string; colour: string };
+import OnlineBar from "./OnlineBar"; import type { Friend } from "../../games/hotPotato/Arena"; type Me = { id: string; token: string; name: string; colour: string };
 
 export default function Player({ code }: { code: string }) {
   const key = `ppc-${code}`;
@@ -16,7 +16,7 @@ export default function Player({ code }: { code: string }) {
   const [colour, setColour] = useState(COLOURS[0]);
   const [me, setMe] = useState<Me | null>(null);
   const [online, setOnline] = useState(false);
-  const [error, setError] = useState(""); const [mode, setMode] = useState("party"); const [count, setCount] = useState<number | null>(null); const [playing, setPlaying] = useState(""); const [bomb, setBomb] = useState<BombState | null>(null);
+  const [error, setError] = useState(""); const [mode, setMode] = useState("party"); const [count, setCount] = useState<number | null>(null); const [playing, setPlaying] = useState(""); const [bomb, setBomb] = useState<BombState | null>(null); const [roster, setRoster] = useState<Friend[]>([]);
 
   function join(data: { name: string; colour: string; token?: string }) {
     socketRef.current?.emit("player:join", { code, ...data }, (res: Me & { error?: string }) => {
@@ -36,7 +36,7 @@ export default function Player({ code }: { code: string }) {
       const saved = localStorage.getItem(key);
       if (saved) join(JSON.parse(saved));
     });
-    socket.on("game:countdown", setCount); socket.on("game:playing", (g: string) => { setPlaying(g); if (!g) setBomb(null); }); socket.on("bomb:state", setBomb); socket.on("room:mode", setMode); socket.on("disconnect", () => setPlaying("")); socket.on("disconnect", () => { setOnline(false); setCount(null); });
+    socket.on("game:countdown", setCount); socket.on("game:playing", (g: string) => { setPlaying(g); if (!g) setBomb(null); }); socket.on("bomb:state", setBomb); socket.on("room:players", setRoster); socket.on("room:mode", setMode); socket.on("disconnect", () => setPlaying("")); socket.on("disconnect", () => { setOnline(false); setCount(null); });
     socket.on("room:closed", () => {
       setMe(null);
       setError("The host closed this room.");
@@ -68,12 +68,17 @@ export default function Player({ code }: { code: string }) {
             </motion.button>
           </div>
         )}
-        <Countdown value={count} />{me && socketRef.current && <OnlineBar socket={socketRef.current} code={code} me={me} playing={playing} onOnline={() => setMode("online")} />}{playing === "bomb" && bomb && me && socketRef.current && <BombPad socket={socketRef.current} state={bomb} id={me.id} colour={me.colour} />}{playing === "tilt" && me && socketRef.current && <TiltPad socket={socketRef.current} colour={me.colour} id={me.id} online={mode === "online"} />}{error && <p className="font-bold">{error}</p>}
+        <Countdown value={count} />{me && socketRef.current && <OnlineBar socket={socketRef.current} code={code} me={me} playing={playing} roster={roster} onOnline={() => setMode("online")} />}{playing === "bomb" && bomb && me && socketRef.current && <BombPad socket={socketRef.current} state={bomb} id={me.id} colour={me.colour} players={roster} />}{playing === "tilt" && me && socketRef.current && <TiltPad socket={socketRef.current} colour={me.colour} id={me.id} online={mode === "online"} />}{error && <p className="font-bold">{error}</p>}
         <p className="m-0 mt-4">{online ? "Connected" : "Reconnecting..."}</p>
       </div>
     </main>
   );
 }
+
+
+
+
+
 
 
 
