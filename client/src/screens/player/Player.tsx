@@ -68,12 +68,13 @@ export default function Player({ code }: { code: string }) {
             </motion.button>
           </div>
         )}
-        <Countdown value={count} />{me && socketRef.current && <OnlineBar socket={socketRef.current} code={code} me={me} playing={playing} roster={roster} onOnline={() => setMode("online")} />}{playing === "shake" && me && socketRef.current && <ShakePad socket={socketRef.current} id={me.id} />}{playing === "bomb" && bomb && me && socketRef.current && <BombPad name={me.name} socket={socketRef.current} state={bomb} id={me.id} colour={me.colour} players={roster} />}{playing === "tilt" && me && socketRef.current && <TiltPad socket={socketRef.current} colour={me.colour} id={me.id} online={mode === "online"} />}{error && <p className="font-bold">{error}</p>}
+        <Countdown value={count} />{me && socketRef.current && <OnlineBar socket={socketRef.current} code={code} me={me} playing={playing} roster={roster} onOnline={() => setMode("online")} />}{playing === "shake" && me && socketRef.current && <ShakePad socket={socketRef.current} id={me.id} host={roster.find((p) => p.connected)?.id === me.id} />}{playing === "bomb" && bomb && me && socketRef.current && <BombPad name={me.name} socket={socketRef.current} state={bomb} id={me.id} colour={me.colour} players={roster} />}{playing === "tilt" && me && socketRef.current && <TiltPad socket={socketRef.current} colour={me.colour} id={me.id} online={mode === "online"} />}{error && <p className="font-bold">{error}</p>}
         <p className="m-0 mt-4">{online ? "Connected" : "Reconnecting..."}</p>
       </div>
     </main>
   );
 }
+
 
 
 

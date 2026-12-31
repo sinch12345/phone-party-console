@@ -1,7 +1,7 @@
 ﻿import { useEffect, useState } from "react";
 import type { Socket } from "socket.io-client";
 
-export type ShakeState = { winner: string; left: number; scores: { id: string; name: string; colour: string; shakes: number; progress: number; connected: boolean }[] };
+import ShakeFx from "./ShakeFx"; export type ShakeState = { winner: string; left: number; scores: { id: string; name: string; colour: string; shakes: number; progress: number; connected: boolean }[] };
 
 export function useShake(socket: Socket) {
   const [state, setState] = useState<ShakeState | null>(null);
@@ -21,7 +21,7 @@ export default function ShakeHost({ socket }: { socket: Socket }) {
 
   return (
     <div className="candy-world fixed inset-0 z-40 flex flex-col items-center gap-4 overflow-auto bg-[#F7F3EA] p-6 text-center text-[#FFFDF7]">
-      <h1 className="m-0 text-4xl font-bold md:text-6xl">{champion ? "WE HAVE A CHAMPION!" : "SHAKE BATTLE"}</h1>
+      <ShakeFx state={state} onAgain={() => { socket.emit("game:end"); socket.emit("game:start", "shake"); }} /><h1 className="m-0 text-4xl font-bold md:text-6xl">{champion ? "WE HAVE A CHAMPION!" : "SHAKE BATTLE"}</h1>
       <p className="m-0 rounded-full bg-[#FFD43B] text-[#4B2A7B] px-6 py-2 text-3xl font-bold">{champion ? champion.name : `${state.left}s`}</p>
       <div className="grid w-full max-w-5xl gap-4 md:grid-cols-2">
         {state.scores.map((s, i) => (
@@ -42,6 +42,8 @@ export default function ShakeHost({ socket }: { socket: Socket }) {
     </div>
   );
 }
+
+
 
 
 

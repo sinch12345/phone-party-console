@@ -1,8 +1,8 @@
 ﻿import { useEffect, useState } from "react";
 import type { Socket } from "socket.io-client";
-import { useShake } from "./ShakeHost";
+import ShakeFx from "./ShakeFx"; import { useShake } from "./ShakeHost";
 
-export default function ShakePad({ socket, id }: { socket: Socket; id: string }) {
+export default function ShakePad({ socket, id, host }: { socket: Socket; id: string; host: boolean }) {
   const state = useShake(socket);
   const [sensing, setSensing] = useState(false);
   const rank = state ? state.scores.findIndex((s) => s.id === id) + 1 : 0;
@@ -34,7 +34,7 @@ export default function ShakePad({ socket, id }: { socket: Socket; id: string })
 
   return (
     <div className="candy-world fixed inset-0 z-40 flex touch-none flex-col items-center justify-center gap-4 bg-[#F7F3EA] p-5 text-center text-[#FFFDF7]">
-      <h1 className="m-0 text-3xl font-bold">{done ? (state!.winner === id ? "YOU WON!" : "GOOD FIGHT!") : "SHAKE YOUR PHONE!"}</h1>
+      {state && <ShakeFx state={state} shakes={me?.shakes} onAgain={host ? () => { socket.emit("online:end"); socket.emit("online:start", "shake"); } : undefined} />}<h1 className="m-0 text-3xl font-bold">{done ? (state!.winner === id ? "YOU WON!" : "GOOD FIGHT!") : "SHAKE YOUR PHONE!"}</h1>
       <div className="relative grid w-full max-w-64 place-items-center">
         <svg viewBox="0 0 100 100" className="w-full -rotate-90">
           <circle cx="50" cy="50" r="44" fill="none" stroke="#ffffff55" strokeWidth="10" />
@@ -56,6 +56,9 @@ export default function ShakePad({ socket, id }: { socket: Socket; id: string })
     </div>
   );
 }
+
+
+
 
 
 
