@@ -7,7 +7,7 @@ import { createRoom, deleteRoom, getRoom, joinRoom, publicPlayers, type Player, 
 
 const PORT = Number(process.env.PORT) || 3000;
 
-import { registerOnline } from "./online.js"; import { getShake, startShake, stopShake } from "./games/shake.js"; import { getTug, startTug, stopTug } from "./games/tug.js"; const app = express();
+import { registerOnline } from "./online.js"; import { getShake, startShake, stopShake } from "./games/shake.js"; import { getTug, startTug, stopTug } from "./games/tug.js"; import { getDuel, startDuel, stopDuel } from "./games/reaction.js"; const app = express();
 const httpServer = createServer(app);
 const io = new Server(httpServer, { maxHttpBufferSize: 10_000 });
 const counting = new Set<string>();
@@ -30,7 +30,7 @@ io.on("connection", (socket) => { registerOnline(io, socket);
     return false;
   };
   const sendPlayers = (room: Room) => io.to(room.hostId).emit("room:players", publicPlayers(room));
-  const setPlaying = (code: string, value: string) => { bombs.get(code)?.end(); bombs.delete(code); stopShake(code); stopTug(code);
+  const setPlaying = (code: string, value: string) => { bombs.get(code)?.end(); bombs.delete(code); stopShake(code); stopTug(code); stopDuel(code);
     if (value) playing.set(code, value);
     else playing.delete(code);
     io.to(code).emit("game:playing", value);
@@ -58,7 +58,7 @@ io.on("connection", (socket) => { registerOnline(io, socket);
     sendPlayers(room);
   });
 
-  socket.on("race:state", (state: unknown) => { if (hosted && playing.get(hosted.code) === "tilt") socket.to(hosted.code).volatile.emit("race:state", state); }); socket.on("room:mode", (mode: unknown) => { if (!hosted) return; const value = mode === "online" ? "online" : "party"; modes.set(hosted.code, value); io.to(hosted.code).emit("room:mode", value); }); socket.on("tug:pull", () => { if (joined) getTug(joined.room.code)?.pull(joined.player.id); }); socket.on("shake:hit", () => { if (joined) getShake(joined.room.code)?.hit(joined.player.id); }); socket.on("bomb:pass", () => { if (joined) bombs.get(joined.room.code)?.input(joined.player.id); }); socket.on("game:start", (choice: unknown) => { const game = choice === "bomb" || choice === "shake" || choice === "tug" ? choice : "tilt";
+  socket.on("race:state", (state: unknown) => { if (hosted && playing.get(hosted.code) === "tilt") socket.to(hosted.code).volatile.emit("race:state", state); }); socket.on("room:mode", (mode: unknown) => { if (!hosted) return; const value = mode === "online" ? "online" : "party"; modes.set(hosted.code, value); io.to(hosted.code).emit("room:mode", value); }); socket.on("duel:tap", (ms: unknown) => { if (joined) getDuel(joined.room.code)?.tap(joined.player.id, ms); }); socket.on("tug:pull", () => { if (joined) getTug(joined.room.code)?.pull(joined.player.id); }); socket.on("shake:hit", () => { if (joined) getShake(joined.room.code)?.hit(joined.player.id); }); socket.on("bomb:pass", () => { if (joined) bombs.get(joined.room.code)?.input(joined.player.id); }); socket.on("game:start", (choice: unknown) => { const game = choice === "bomb" || choice === "shake" || choice === "tug" || choice === "duel" ? choice : "tilt";
     const room = hosted;
     if (!room || counting.has(room.code) || playing.has(room.code) || room.players.filter((p) => p.connected).length < (game === "bomb" || game === "tug" ? 2 : 1)) return;
     counting.add(room.code);
@@ -67,7 +67,7 @@ io.on("connection", (socket) => { registerOnline(io, socket);
         io.to(room.code).emit("game:countdown", n);
         if (n !== null) return;
         counting.delete(room.code);
-        if (!getRoom(room.code)) return; setPlaying(room.code, game); if (game === "tug") startTug(room, (s) => io.to(room.code).emit("tug:state", s)); if (game === "shake") startShake(room, (s) => io.to(room.code).emit("shake:state", s)); if (game === "bomb") { const bomb = startBomb(room, (s) => io.to(room.code).emit("bomb:state", s)); bombs.set(room.code, bomb); bomb.start(); }
+        if (!getRoom(room.code)) return; setPlaying(room.code, game); if (game === "duel") startDuel(room, (s) => io.to(room.code).emit("duel:state", s)); if (game === "tug") startTug(room, (s) => io.to(room.code).emit("tug:state", s)); if (game === "shake") startShake(room, (s) => io.to(room.code).emit("shake:state", s)); if (game === "bomb") { const bomb = startBomb(room, (s) => io.to(room.code).emit("bomb:state", s)); bombs.set(room.code, bomb); bomb.start(); }
       }, i * 1000),
     );
   });
@@ -100,6 +100,11 @@ io.on("connection", (socket) => { registerOnline(io, socket);
 httpServer.listen(PORT, () => {
   console.log(`Server running at http://localhost:${PORT}`);
 });
+
+
+
+
+
 
 
 
