@@ -37,7 +37,7 @@ export default function OnlineBar({ socket, code, me, playing, roster, onOnline 
             if (navigator.share) navigator.share({ url: location.href }).catch(() => {});
             else navigator.clipboard.writeText(location.href);
           }}>Invite friends</button>
-          <button className={style} onClick={() => socket.emit("online:start", "tilt")}>Start race</button>
+          <button className={style} onClick={() => socket.emit("online:start", "tilt")}>Start race</button><button className={style} onClick={() => socket.emit("online:start", "shake")}>Start shake</button>
           <button className={style} disabled={count < 2} onClick={() => socket.emit("online:start", "bomb")}>Start bomb</button>
         </div>
       ) : (
@@ -46,6 +46,7 @@ export default function OnlineBar({ socket, code, me, playing, roster, onOnline 
     </div>
   );
 }
+
 
 
 

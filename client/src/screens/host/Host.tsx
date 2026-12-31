@@ -6,7 +6,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { io, type Socket } from "socket.io-client";
 import Countdown from "../../components/Countdown";
 
-type Player = { id: string; name: string; colour: string; connected: boolean };
+import ShakeHost from "../../games/shake/ShakeHost"; type Player = { id: string; name: string; colour: string; connected: boolean };
 
 export default function Host() {
   const socketRef = useRef<Socket | null>(null);
@@ -73,7 +73,7 @@ export default function Host() {
         )}
       </div>
       <div className="flex flex-wrap justify-center gap-4">
-        {[["tilt", "Tilt Racer"], ["bomb", "Hot Potato Bomb (2+)"]].map(([key, label]) => (
+        {[["tilt", "Tilt Racer"], ["bomb", "Hot Potato Bomb (2+)"], ["shake", "Shake Battle"]].map(([key, label]) => (
           <button key={key} aria-pressed={choice === key} onClick={() => setChoice(key)} className={`rounded-2xl border-4 px-6 py-3 text-2xl font-bold ${choice === key ? "border-lime bg-cream text-ink" : "border-cream text-cream"}`}>
             {label}
           </button>
@@ -83,10 +83,13 @@ export default function Host() {
         Start game
       </motion.button>
       <a href="/" className="font-bold underline">Back home</a>
-      <Countdown value={count} />{playing === "bomb" && bomb && socketRef.current && <BombHost socket={socketRef.current} state={bomb} players={players} />}{playing === "tilt" && socketRef.current && <TiltHost socket={socketRef.current} players={players} />}
+      <Countdown value={count} />{playing === "shake" && socketRef.current && <ShakeHost socket={socketRef.current} />}{playing === "bomb" && bomb && socketRef.current && <BombHost socket={socketRef.current} state={bomb} players={players} />}{playing === "tilt" && socketRef.current && <TiltHost socket={socketRef.current} players={players} />}
     </main>
   );
 }
+
+
+
 
 
 
