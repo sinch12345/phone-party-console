@@ -33,12 +33,12 @@ export default function ShakePad({ socket, id }: { socket: Socket; id: string })
   const progress = me?.progress ?? 0;
 
   return (
-    <div className="fixed inset-0 z-40 flex touch-none flex-col items-center justify-center gap-4 bg-[#F7F3EA] p-5 text-center text-[#252525]">
+    <div className="candy-world fixed inset-0 z-40 flex touch-none flex-col items-center justify-center gap-4 bg-[#F7F3EA] p-5 text-center text-[#FFFDF7]">
       <h1 className="m-0 text-3xl font-bold">{done ? (state!.winner === id ? "YOU WON!" : "GOOD FIGHT!") : "SHAKE YOUR PHONE!"}</h1>
       <div className="relative grid w-full max-w-64 place-items-center">
         <svg viewBox="0 0 100 100" className="w-full -rotate-90">
-          <circle cx="50" cy="50" r="44" fill="none" stroke="#25252518" strokeWidth="10" />
-          <circle cx="50" cy="50" r="44" fill="none" stroke={progress >= 100 ? "#A8C9A0" : progress > 70 ? "#F6C85F" : "#FF704F"} strokeWidth="10" strokeLinecap="round" pathLength={100} strokeDasharray={`${progress} 100`} className="transition-all duration-150" />
+          <circle cx="50" cy="50" r="44" fill="none" stroke="#ffffff55" strokeWidth="10" />
+          <circle cx="50" cy="50" r="44" fill="none" stroke={progress >= 100 ? "#A8C9A0" : progress > 70 ? "#F6C85F" : "#FF8FD0"} strokeWidth="10" strokeLinecap="round" pathLength={100} strokeDasharray={`${progress} 100`} className="transition-all duration-150" />
         </svg>
         <span className={`absolute text-6xl font-bold ${progress > 70 && !done ? "animate-pulse" : ""}`}>{progress}%</span>
       </div>
@@ -49,10 +49,15 @@ export default function ShakePad({ socket, id }: { socket: Socket; id: string })
       </div>
       {!sensing && !done && (
         <>
-          <button onClick={enable} className="rounded-2xl bg-[#FF704F] px-8 py-4 text-xl font-bold">Enable motion</button>
+          <button onClick={enable} className="rounded-2xl bg-[#FFD43B] text-[#4B2A7B] px-8 py-4 text-xl font-bold">Enable motion</button>
           <p className="m-0 text-sm">No movement detected yet. Allow motion access in your browser.</p>
         </>
       )}
     </div>
   );
 }
+
+
+
+
+

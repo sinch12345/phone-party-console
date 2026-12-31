@@ -29,3 +29,9 @@ body { margin: 0; background: var(--purple); color: var(--ink); font-family: "Fr
   color: var(--cream);
   text-shadow: 3px 3px 0 var(--purple-dark), 6px 6px 0 var(--purple-dark), 9px 9px 0 var(--purple-dark);
 }
+
+.candy-world {
+  background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='160'><path d='M0 120Q60 60 130 115T270 105T400 120V160H0Z' fill='%23A94FC0'/><path d='M0 140Q100 110 200 140T400 140V160H0Z' fill='%238E3FB0'/><path d='M55 150V75' stroke='white' stroke-width='6'/><circle cx='55' cy='60' r='24' fill='%23FF5FA2'/><circle cx='55' cy='60' r='15' fill='white'/><circle cx='55' cy='60' r='7' fill='%23FF5FA2'/><path d='M200 150V80a16 16 0 0 1 32 0' fill='none' stroke='white' stroke-width='10'/><path d='M200 150V80a16 16 0 0 1 32 0' fill='none' stroke='%23FF4F6D' stroke-width='10' stroke-dasharray='10 10'/><path d='M295 150a28 36 0 0 1 56 0Z' fill='%2355D6A0'/><circle cx='135' cy='105' r='22' fill='%23FF8FD0'/><circle cx='118' cy='122' r='17' fill='%23FF8FD0'/><circle cx='152' cy='122' r='17' fill='%23FF8FD0'/><path d='M135 122v30' stroke='%238A4B6B' stroke-width='7'/></svg>") repeat-x bottom / 400px auto, linear-gradient(#6D45C9, #C94FAE) !important;
+}
+.candy-world, .candy-world * { font-family: "Fredoka", sans-serif !important; }
+.candy-world .bg-white { color: #4B2A7B; }

@@ -12,7 +12,7 @@ export default function OnlineBar({ socket, code, me, playing, roster, onOnline 
 
   if (!roster.length) return null;
   const host = roster.find((p) => p.connected)?.id === me.id;
-  const style = "rounded-full bg-[#FF6257] px-5 py-3 text-lg font-bold text-[#20243A] disabled:opacity-40";
+  const style = "rounded-full bg-[#FFD43B] px-5 py-3 text-lg font-bold text-[#20243A] disabled:opacity-40";
 
   if (playing) return host ? (
     <button className={`fixed bottom-1 right-1 z-[45] scale-75 opacity-70 ${style}`} onClick={() => socket.emit("online:end")}>End game</button>
@@ -20,7 +20,7 @@ export default function OnlineBar({ socket, code, me, playing, roster, onOnline 
 
   const count = roster.filter((p) => p.connected).length;
   return (
-    <div className="fixed inset-0 z-[45] flex flex-col items-center gap-4 overflow-auto bg-[#20243A] p-6 text-center font-['Inter'] text-[#FAF9F6]">
+    <div className="fixed inset-0 z-[45] flex flex-col items-center gap-4 overflow-auto candy-world p-6 text-center font-['Inter'] text-[#FAF9F6]">
       <h1 className="m-0 font-['Space_Grotesk'] text-4xl font-bold tracking-tight">Party lobby</h1>
       <p className="m-0 text-xl">{count}/8 players. Waiting for everyone!</p>
       <div className="grid w-full max-w-sm grid-cols-2 gap-3">
@@ -46,6 +46,8 @@ export default function OnlineBar({ socket, code, me, playing, roster, onOnline 
     </div>
   );
 }
+
+
 
 
 

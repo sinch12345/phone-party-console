@@ -47,7 +47,7 @@ export default function BombHost({ socket, state, players }: Props) {
   const title = state.phase === "boom" ? "BOOOOM!" : state.phase === "over" ? "BOMB SURVIVOR!" : fake ? "TICK... TICK..." : "PASS IT BEFORE IT GOES BOOM!";
 
   return (
-    <motion.div animate={{ x: fake || state.phase === "boom" ? [-10, 10, -10, 10, 0] : 0 }} className="fixed inset-0 z-40 flex flex-col items-center gap-2 bg-[#3454D1] p-4 text-center text-[#FFFDF7]">
+    <motion.div animate={{ x: fake || state.phase === "boom" ? [-10, 10, -10, 10, 0] : 0 }} className="fixed inset-0 z-40 flex flex-col items-center gap-2 candy-world p-4 text-center text-[#FFFDF7]">
       <h1 className="m-0 text-3xl font-bold md:text-5xl">{title}</h1>
       {state.phase === "over" && <p className="m-0 text-3xl font-bold text-[#FFD43B]">{state.name} wins!</p>}
       <div className="relative w-full max-w-4xl flex-1">
@@ -83,3 +83,4 @@ export default function BombHost({ socket, state, players }: Props) {
     </motion.div>
   );
 }
+

@@ -74,12 +74,12 @@ export default function BombPad({ socket, state, id, name, colour, players = [] 
   }
 
   let key = "safe", accent = "#80D6B0", title = "You're safe...", sub = "for now!", text = `${state.name} has the bomb.`;
-  if (mine) [key, accent, title, sub, text] = ["mine", "#FF6257", "YOUR TURN.", "DON'T HOLD IT.", "Pass the bomb before time runs out."];
-  if (out || boom) [key, accent, title, sub, text] = ["out", "#FF6257", "Boom.", "You're out.", boom ? "The fuse ran out." : `You placed #${place.current}. Now spectating: ${state.name} has the bomb.`];
+  if (mine) [key, accent, title, sub, text] = ["mine", "#FFD43B", "YOUR TURN.", "DON'T HOLD IT.", "Pass the bomb before time runs out."];
+  if (out || boom) [key, accent, title, sub, text] = ["out", "#FFD43B", "Boom.", "You're out.", boom ? "The fuse ran out." : `You placed #${place.current}. Now spectating: ${state.name} has the bomb.`];
   if (over) [key, accent, title, sub, text] = ["over", "#FFD166", won ? "Victory." : "Game over.", won ? "You survived!" : `${state.name} wins!`, "The last player standing takes it."];
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col overflow-auto bg-[#20243A] p-5 text-center font-['Inter'] text-[#FAF9F6]" style={{ backgroundImage: `radial-gradient(circle at 50% 38%, ${accent}38, transparent 65%)` }}>
+    <div className="candy-world fixed inset-0 z-40 flex flex-col overflow-auto bg-[#20243A] p-5 text-center font-['Inter'] text-[#FAF9F6]" style={{ backgroundImage: `radial-gradient(circle at 50% 38%, ${accent}38, transparent 65%)` }}>
       <header className="flex items-center justify-between">
         <span className={`${head} text-sm tracking-[0.3em]`}>HOT POTATO</span>
         <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs">Round {Math.max(1, total.current - state.alive.length + (over ? 0 : 1))}</span>
@@ -99,7 +99,7 @@ export default function BombPad({ socket, state, id, name, colour, players = [] 
             </svg>
           ) : key === "out" ? (
             <div className="relative grid size-52 place-items-center">
-              {["#FF6257", "#FFD166", "#FAF9F6"].map((c, i) => (
+              {["#FFD43B", "#FFD166", "#FAF9F6"].map((c, i) => (
                 <motion.span key={c} className="absolute rounded-full border-8" style={{ borderColor: c, width: 200 - i * 55, height: 200 - i * 55 }} initial={{ scale: 0 }} animate={{ scale: [0, 1.2, 1], opacity: [1, 1, 0.5] }} transition={{ delay: i * 0.12 }} />
               ))}
             </div>
@@ -114,14 +114,14 @@ export default function BombPad({ socket, state, id, name, colour, players = [] 
       {players.length > 0 && !over && (
         <div className="mb-4 flex flex-wrap justify-center gap-2">
           {players.map((p) => (
-            <span key={p.id} title={p.name} className={`grid size-9 place-items-center rounded-full text-sm font-semibold text-[#20243A] ${p.id === state.holder ? "ring-4 ring-[#FFD166]" : ""} ${state.alive.includes(p.id) ? "" : "opacity-25"}`} style={{ background: p.colour }}>{p.name[0]}</span>
+            <span key={p.id} title={p.name} className={`grid size-9 place-items-center rounded-full text-sm font-semibold text-[#4B2A7B] ${p.id === state.holder ? "ring-4 ring-[#FFD166]" : ""} ${state.alive.includes(p.id) ? "" : "opacity-25"}`} style={{ background: p.colour }}>{p.name[0]}</span>
           ))}
         </div>
       )}
 
       {mine && !boom && (
         <>
-          <motion.button whileTap={{ scale: 0.96 }} onClick={flick ? () => socket.emit("bomb:pass") : enable} className={`${head} w-full rounded-2xl bg-[#FF6257] py-5 text-2xl text-[#20243A] shadow-[0_10px_30px_#FF625766]`}>
+          <motion.button whileTap={{ scale: 0.96 }} onClick={flick ? () => socket.emit("bomb:pass") : enable} className={`${head} w-full rounded-2xl bg-[#FFD43B] py-5 text-2xl text-[#4B2A7B] shadow-[0_10px_30px_#FF625766]`}>
             {flick ? "FLICK TO PASS \u2197" : "ENABLE FLICK \u2197"}
           </motion.button>
           <button onClick={() => socket.emit("bomb:pass")} className="mt-3 text-sm text-white/70 underline">Can't flick? Tap to pass</button>
@@ -131,8 +131,12 @@ export default function BombPad({ socket, state, id, name, colour, players = [] 
         <button onClick={enable} className="rounded-2xl border border-white/20 py-4 font-semibold">Enable flick</button>
       )}
       {over && host && (
-        <button onClick={() => socket.emit("online:end")} className={`${head} rounded-2xl bg-[#FF6257] py-4 text-xl text-[#20243A]`}>PLAY AGAIN</button>
+        <button onClick={() => socket.emit("online:end")} className={`${head} rounded-2xl bg-[#FFD43B] py-4 text-xl text-[#4B2A7B]`}>PLAY AGAIN</button>
       )}
     </div>
   );
 }
+
+
+
+
